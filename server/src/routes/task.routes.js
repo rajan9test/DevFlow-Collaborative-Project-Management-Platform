@@ -59,8 +59,6 @@ export function createTaskRouter(optionsOrService = {}) {
   const controller = createDeleteTaskController(
     service?.deleteTask ? { deleteTask: (args) => service.deleteTask(args) } : undefined,
   );
-  const statusController = createTaskController(service?.changeTaskStatus ? { changeStatus: service.changeTaskStatus } : undefined);
-  const assignmentController = createTaskAssignmentController(service?.assignTask ? { assignTask: service.assignTask } : undefined);
   const commentController = createCommentController(service ? {
     createComment: (args) => service.createComment(args),
     listComments: (args) => service.listComments(args),
