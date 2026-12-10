@@ -262,12 +262,12 @@ describe('shared error contract', () => {
     assert.equal(res.body.success, false);
     assert.equal(typeof res.body.message, 'string');
     assert.equal(typeof res.body.requestId, 'string');
-    // `stack` is part of the shared contract outside production; nothing feature-specific is added.
-    const allowed = new Set(['success', 'message', 'requestId', 'stack']);
-    assert.deepEqual(
-      Object.keys(res.body).filter((k) => !allowed.has(k)),
-      []
-    );
+    // The shared error handler includes trusted machine-readable codes and redacted details.
+    assert.equal(res.body.code, 'SOLE_OWNER');
+    assert.deepEqual(res.body.details, {
+      organizations: [{ id: 'org-initech', name: 'Initech' }],
+    });
+    if (res.body.stack !== undefined) assert.equal(typeof res.body.stack, 'string');
   });
 
   it('service attaches a machine-readable code and the blocking organizations to SOLE_OWNER', async () => {
