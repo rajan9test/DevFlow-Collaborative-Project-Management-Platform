@@ -46,7 +46,7 @@ export function createTaskRouter(optionsOrService = {}) {
     (typeof optionsOrService.requireAuth === 'function' ||
       optionsOrService.controller !== undefined ||
       optionsOrService.assignmentController !== undefined);
-  const service = isCustomOptions ? null : optionsOrService;
+  const service = isCustomOptions ? null : (Object.keys(optionsOrService ?? {}).length ? optionsOrService : undefined);
   const auth = isCustomOptions ? optionsOrService.requireAuth ?? requireAuth : requireAuth;
   const statusController = isCustomOptions && optionsOrService.controller
     ? optionsOrService.controller
