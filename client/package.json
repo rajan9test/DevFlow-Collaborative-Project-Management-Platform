@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite --host 0.0.0.0",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "node --test src/features/dashboard/dashboardLayout.test.js"
   },
   "dependencies": {
     "react": "^18.3.1",
