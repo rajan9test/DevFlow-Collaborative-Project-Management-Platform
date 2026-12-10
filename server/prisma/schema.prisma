@@ -126,7 +126,7 @@ model Comment {
 model Attachment {
   id               String       @id @default(uuid())
   organizationId   String
-  taskId           String
+  taskId           String?
   uploadedById     String
   filename         String
   originalFilename String
@@ -135,7 +135,7 @@ model Attachment {
   storageKey       String       @unique
   createdAt        DateTime     @default(now())
   organization     Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  task             Task         @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  task             Task?        @relation(fields: [taskId], references: [id], onDelete: Cascade)
   uploadedBy       User         @relation("AttachmentUploader", fields: [uploadedById], references: [id], onDelete: Restrict)
 
   @@index([organizationId])
