@@ -395,3 +395,59 @@ body { color: var(--text); transition: background-color .2s ease, color .2s ease
   .api-docs-hero { padding-top: 64px; }
   .api-docs-hero h1 { letter-spacing: -2px; }
 }
+
+/* API-backed Kanban movement */
+.board-columns {
+  grid-template-columns: repeat(5, minmax(220px, 1fr));
+  overflow-x: auto;
+  padding-bottom: 10px;
+  scroll-snap-type: x proximity;
+}
+.board-column {
+  min-height: 240px;
+  scroll-snap-align: start;
+  transition: border-color .18s ease, background .18s ease;
+}
+.board-column.is-drop-target {
+  border-color: var(--mint);
+  background: rgba(140, 230, 197, .07);
+}
+.board-task-card[draggable="true"] { cursor: grab; }
+.board-task-card[draggable="true"]:active { cursor: grabbing; }
+.board-task-card.is-moving { opacity: .6; }
+.board-task-trigger:disabled { cursor: wait; }
+.board-task-move-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 0 12px 12px;
+}
+.board-move-button {
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  color: var(--muted);
+  background: var(--surface-raised);
+  font: inherit;
+  font-size: 10px;
+  cursor: pointer;
+}
+.board-move-button:hover:not(:disabled),
+.board-move-button:focus-visible {
+  border-color: var(--mint);
+  color: var(--text);
+}
+.board-move-button:disabled { opacity: .5; cursor: not-allowed; }
+.board-move-error { margin: 0 0 14px; }
+.board-notice {
+  margin: 0 0 14px;
+  padding: 11px 14px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  color: var(--muted);
+  background: var(--surface);
+  font-size: 12px;
+}
+@media (max-width: 700px) {
+  .board-columns { grid-template-columns: repeat(5, minmax(245px, 1fr)); }
+}
