@@ -29,6 +29,10 @@ export function isValidStatusTransition(fromStatus, toStatus) {
  * Changes a task's status after verifying tenant membership and workflow rules.
  */
 export async function changeTaskStatus({ taskId, projectId, status, userId, db = defaultPrisma }) {
+  if (typeof userId !== 'string' || userId.trim().length === 0) {
+    throw createHttpError(401, 'UNAUTHENTICATED', 'Authentication required');
+  }
+
   if (!TASK_STATUSES.includes(status)) {
     throw createHttpError(400, 'INVALID_TASK_STATUS', `Unsupported task status: ${status}`);
   }
@@ -41,6 +45,7 @@ export async function changeTaskStatus({ taskId, projectId, status, userId, db =
           select: {
             id: true,
             organizationId: true,
+            status: true,
           },
         },
       },
