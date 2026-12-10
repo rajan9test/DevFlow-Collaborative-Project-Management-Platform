@@ -43,3 +43,36 @@ forward-compatible with the account-deactivation schema migration in PR #88.
 Feature PRs must not add their own JWT parsing, signature verification, user
 lookup, or account-active checks. They must use this middleware and keep
 resource-specific tenant membership and role checks in their services.
+
+## Change password endpoint
+
+`PATCH /api/v1/auth/password` requires a valid bearer token. The current
+password is verified before the new password is hashed and stored. New
+passwords must contain at least eight characters and cannot match the current
+password.
+
+Example request:
+
+```http
+PATCH /api/v1/auth/password
+Authorization: Bearer <JWT>
+Content-Type: application/json
+
+{
+  "currentPassword": "current-password",
+  "newPassword": "a-different-password"
+}
+```
+
+Successful response (`200`):
+
+```json
+{
+  "success": true,
+  "message": "Password changed successfully"
+}
+```
+
+Invalid input returns `400` with the shared validation response. A missing or
+invalid bearer token returns `401`; an incorrect current password returns
+`400`. Password hashes are never included in responses.

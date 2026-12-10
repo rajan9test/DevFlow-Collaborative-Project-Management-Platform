@@ -61,6 +61,19 @@ test('unsupported methods return a structured 404 response', async () => {
   assert.match(body.message, /Route not found: POST \/api\/health/);
 });
 
+test('password change route rejects requests without authentication', async () => {
+  const response = await fetch(`${baseUrl}/api/v1/auth/password`, {
+    method: 'PATCH',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ currentPassword: 'old-password', newPassword: 'new-password-123' })
+  });
+  const body = await response.json();
+
+  assert.equal(response.status, 401);
+  assert.equal(body.success, false);
+  assert.equal(body.code, 'UNAUTHENTICATED');
+});
+
 test('malformed JSON requests return a client error', async () => {
   const response = await fetch(baseUrl, {
     method: 'POST',
