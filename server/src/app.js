@@ -97,6 +97,7 @@ app.use('/api/v1/notifications', createNotificationsRouter(prisma));
 app.use('/api/auth', passwordResetRoutes);
 app.use('/api/auth', registrationRoutes);
 app.use('/api/organizations', organizationSettingsRoutes);
+app.use('/api/organizations', organizationRoutes);
 app.use('/api/organizations', mentionRoutes);
 app.use('/api/projects', projectReadRoutes);
 // Legacy aliases remain available while clients migrate to /api/v1.
