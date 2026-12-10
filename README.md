@@ -63,6 +63,35 @@ student.
 This repository contains the initial working foundation. Features are intentionally divided into
 GitHub issues for student implementation.
 
+## Password reset API
+
+The password reset endpoints are mounted under `/api/v1/auth`. The legacy `/api/auth` paths
+remain available during client migration.
+
+Request a reset (always returns the same accepted response, whether the email exists or not):
+
+```http
+POST /api/v1/auth/password-reset-requests
+Content-Type: application/json
+
+{"email":"person@example.com"}
+```
+
+Confirm using the one-time token delivered by email:
+
+```http
+POST /api/v1/auth/password-resets/confirm
+Content-Type: application/json
+
+{"token":"<reset-token>","newPassword":"NewSecurePassword!42"}
+```
+
+Tokens are stored as SHA-256 hashes, expire after 30 minutes, and are atomically consumed when a
+password is changed. Reset requests and confirmations have separate rate limits. Configure
+`PASSWORD_RESET_URL`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`,
+`SMTP_PASSWORD`, and `MAIL_FROM` in `server/.env` to enable delivery. Production delivery
+requires SMTP and an HTTPS reset URL.
+
 ## Running DevFlow with Docker
 
 Docker Compose can run PostgreSQL, the Express API, and the React frontend as a connected stack.
