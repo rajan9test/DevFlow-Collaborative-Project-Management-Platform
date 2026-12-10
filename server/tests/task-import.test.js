@@ -301,3 +301,23 @@ test('reusing an import key with different CSV content is rejected', async () =>
   );
   assert.equal(db.tasks.length, 1);
 });
+
+
+test('buildImportPreview flags rows with missing or extra columns instead of silently truncating them', () => {
+  const preview = buildImportPreview({
+    csvText: 'Title,Status\nTask A,TODO,EXTRA\nTask B\n',
+    mapping: { title: 'Title', status: 'Status' },
+  });
+  assert.equal(preview.summary.invalid, 2);
+  assert.equal(preview.rows[0].errors[0].code, 'COLUMN_COUNT_MISMATCH');
+  assert.equal(preview.rows[1].errors[0].code, 'COLUMN_COUNT_MISMATCH');
+});
+
+test('due dates reject locale-specific and impossible ISO timestamps', () => {
+  const preview = buildImportPreview({
+    csvText: 'Title,Due Date\nTask A,01/02/2026\nTask B,2026-02-30T10:00:00Z\n',
+    mapping: { title: 'Title', dueDate: 'Due Date' },
+  });
+  assert.equal(preview.summary.invalid, 2);
+  assert.ok(preview.rows.every((row) => row.errors.some((error) => error.field === 'dueDate')));
+});
