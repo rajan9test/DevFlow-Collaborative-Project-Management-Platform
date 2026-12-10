@@ -19,7 +19,7 @@ function renderLayout(path = '/projects/p1/board') {
 describe('AppLayout responsive navigation', () => {
   it('marks the current project route as active', () => {
     renderLayout();
-    expect(screen.getByRole('link', { name: 'Board' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getAllByRole('link', { name: 'Board' })[0]).toHaveAttribute('aria-current', 'page');
   });
 
   it('opens the mobile menu and closes it with Escape while restoring focus', () => {
