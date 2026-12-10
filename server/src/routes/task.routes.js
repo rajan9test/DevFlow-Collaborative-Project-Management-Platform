@@ -19,9 +19,29 @@ const uuid = z.string().uuid();
 const paramsSchema = z.object({ taskId: uuid, projectId: uuid.optional() });
 const querySchema = z.object({ organizationId: uuid.optional() });
 const projectParamsSchema = z.object({ projectId: uuid }).strict();
+const taskSortFields = ['createdAt', 'updatedAt', 'dueDate', 'priority', 'title', 'status'];
 const paginationQuerySchema = z.object({
   page: z.string().optional(),
   limit: z.string().optional(),
+  sortBy: z.enum(taskSortFields).default('dueDate'),
+  sortOrder: z.enum(['asc', 'desc']).default('asc'),
+  status: z.string().optional().transform((value, context) => {
+    if (value === undefined) return [];
+    const statuses = value.split(',').map((status) => status.trim());
+    if (statuses.some((status) => status.length === 0)) {
+      context.addIssue({ code: z.ZodIssueCode.custom, message: 'Status values must be non-empty' });
+      return z.NEVER;
+    }
+    const parsed = z.array(z.enum(TASK_STATUSES)).min(1).safeParse([...new Set(statuses)]);
+    if (!parsed.success) {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: `Status must be one of: ${TASK_STATUSES.join(', ')}`,
+      });
+      return z.NEVER;
+    }
+    return parsed.data;
+  }),
 }).strict();
 
 function validateOrganizationHeader(req, res, next) {
