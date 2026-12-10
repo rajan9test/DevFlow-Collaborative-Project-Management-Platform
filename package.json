@@ -7,6 +7,7 @@
     "dev": "concurrently \"npm run dev -w server\" \"npm run dev -w client\"",
     "build": "npm run build -w client && npm run check -w server",
     "test": "npm run test --workspaces --if-present",
+    "test:integration": "npm run test:integration -w server",
     "db:generate": "npm run db:generate -w server",
     "db:migrate": "npm run db:migrate -w server",
     "db:studio": "npm run db:studio -w server"
