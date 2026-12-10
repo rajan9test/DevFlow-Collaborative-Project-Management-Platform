@@ -28,14 +28,14 @@ export function isValidStatusTransition(fromStatus, toStatus) {
 /**
  * Changes a task's status after verifying tenant membership and workflow rules.
  */
-export async function changeTaskStatus({ taskId, status, userId, db = defaultPrisma }) {
+export async function changeTaskStatus({ taskId, projectId, status, userId, db = defaultPrisma }) {
   if (!TASK_STATUSES.includes(status)) {
     throw createHttpError(400, 'INVALID_TASK_STATUS', `Unsupported task status: ${status}`);
   }
 
   return db.$transaction(async (tx) => {
-    const task = await tx.task.findUnique({
-      where: { id: taskId },
+    const task = await tx.task.findFirst({
+      where: { id: taskId, deletedAt: null, ...(projectId ? { projectId } : {}) },
       include: {
         project: {
           select: {
@@ -61,6 +61,10 @@ export async function changeTaskStatus({ taskId, status, userId, db = defaultPri
 
     if (!membership) {
       throw createHttpError(403, 'FORBIDDEN', 'You do not have access to this task');
+    }
+
+    if (task.project.status === 'ARCHIVED') {
+      throw createHttpError(409, 'PROJECT_ARCHIVED', 'Cannot change tasks in an archived project');
     }
 
     if (task.status === status) {
