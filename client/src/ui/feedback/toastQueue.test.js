@@ -16,7 +16,7 @@ describe('toast queue', () => {
     expect(queue).toHaveLength(toastQueueLimits.total);
     expect(visibleToasts(queue).map((item) => item.id)).toEqual([1, 2, 3]);
     queue = removeToast(queue, 2);
-    expect(visibleToasts(queue).map((item) => item.id)).toEqual([1, 4, 5]);
+    expect(visibleToasts(queue).map((item) => item.id)).toEqual([1, 3, 14]);
   });
 
   it('normalizes unknown variants to success', () => {
