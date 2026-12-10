@@ -37,6 +37,14 @@ describe('login', () => {
     expect(init.headers).not.toHaveProperty('Authorization');
   });
 
+  it('does not allow request options to override the public endpoint token policy', async () => {
+    const spy = respond(200, { success: true, data: { accessToken: 't', user: { id: 'u1' } } });
+
+    await login(credentials, { token: 'must-not-be-sent' });
+
+    expect(spy.mock.calls[0][1].headers).not.toHaveProperty('Authorization');
+  });
+
   it.each([
     ['missing', { user: { id: 'u1' } }],
     ['empty', { accessToken: '' }],
