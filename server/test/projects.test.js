@@ -271,3 +271,85 @@ test('task listing service scopes filters to authorized project and uses stable 
   assert.deepEqual(calls.findMany.orderBy, [{ title: 'desc' }, { createdAt: 'asc' }, { id: 'asc' }]);
   assert.equal(calls.findMany.where.projectId, ids.project);
 });
+
+
+test('priority sorting uses a database CASE order before pagination and scopes rows to membership', async () => {
+  let priorityQuery;
+  let countWhere;
+  const task = {
+    id: ids.task,
+    projectId: ids.project,
+    title: 'Priority task',
+    description: null,
+    status: 'TODO',
+    priority: 'URGENT',
+    dueDate: null,
+    creatorId: ids.memberA,
+    assigneeId: null,
+    createdAt: new Date('2026-01-01T00:00:00.000Z'),
+    updatedAt: new Date('2026-01-01T00:00:00.000Z'),
+    assignee: null,
+  };
+  const fakeDb = {
+    project: { findFirst: async () => ({ id: ids.project }) },
+    $queryRaw: async (query) => {
+      priorityQuery = query;
+      return [task];
+    },
+    task: {
+      count: async ({ where }) => {
+        countWhere = where;
+        return 3;
+      },
+    },
+  };
+
+  const result = await listProjectTasks({
+    projectId: ids.project,
+    userId: ids.memberA,
+    skip: 2,
+    take: 1,
+    statuses: ['TODO', 'IN_REVIEW'],
+    sortBy: 'priority',
+    sortOrder: 'asc',
+  }, fakeDb);
+
+  assert.deepEqual(result.items, [task]);
+  assert.equal(result.total, 3);
+  assert.deepEqual(countWhere.status, { in: ['TODO', 'IN_REVIEW'] });
+  assert.equal(priorityQuery.sql.includes('CASE task."priority"'), true);
+  assert.equal(priorityQuery.sql.includes("WHEN 'URGENT' THEN 0"), true);
+  assert.equal(priorityQuery.sql.includes("WHEN 'HIGH' THEN 1"), true);
+  assert.equal(priorityQuery.sql.includes("WHEN 'MEDIUM' THEN 2"), true);
+  assert.equal(priorityQuery.sql.includes("WHEN 'LOW' THEN 3"), true);
+  assert.equal(priorityQuery.sql.includes('task."deletedAt" IS NULL'), true);
+  assert.equal(priorityQuery.sql.includes('membership."userId" ='), true);
+  assert.equal(priorityQuery.values.includes(ids.memberA), true);
+  assert.equal(priorityQuery.values.includes(ids.project), true);
+  assert.equal(priorityQuery.values.includes('TODO'), true);
+  assert.equal(priorityQuery.values.includes('IN_REVIEW'), true);
+  assert.equal(priorityQuery.values.includes(1), true);
+  assert.equal(priorityQuery.values.includes(2), true);
+});
+
+test('priority sorting supports reverse rank order while keeping stable secondary ordering', async () => {
+  let priorityQuery;
+  const fakeDb = {
+    project: { findFirst: async () => ({ id: ids.project }) },
+    $queryRaw: async (query) => { priorityQuery = query; return []; },
+    task: { count: async () => 0 },
+  };
+
+  await listProjectTasks({
+    projectId: ids.project,
+    userId: ids.memberA,
+    skip: 0,
+    take: 20,
+    sortBy: 'priority',
+    sortOrder: 'desc',
+  }, fakeDb);
+
+  assert.equal(priorityQuery.sql.includes('END DESC'), true);
+  assert.equal(priorityQuery.sql.includes('task."createdAt" ASC'), true);
+  assert.equal(priorityQuery.sql.includes('task."id" ASC'), true);
+});
