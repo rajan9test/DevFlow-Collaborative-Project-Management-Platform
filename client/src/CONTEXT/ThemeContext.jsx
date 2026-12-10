@@ -8,21 +8,27 @@ import React, {
 
 const ThemeContext = createContext(null);
 
+const getSystemTheme = () => {
+  return window.matchMedia('(prefers-color-scheme: dark)').matches
+    ? 'dark'
+    : 'light';
+};
+
+const getPreference = () => {
+  const saved = localStorage.getItem('devflow-theme');
+
+  return ['light', 'dark', 'system'].includes(saved)
+    ? saved
+    : 'system';
+};
+
 export function ThemeProvider({ children }) {
-  const [preference, setPreference] = useState(() => {
-    return localStorage.getItem('devflow-theme') || 'system';
-  });
+  const [preference, setPreference] = useState(getPreference);
 
   const [theme, setTheme] = useState(() => {
-    const saved = localStorage.getItem('devflow-theme');
+    const saved = getPreference();
 
-    if (saved === 'light' || saved === 'dark') {
-      return saved;
-    }
-
-    return window.matchMedia('(prefers-color-scheme: dark)').matches
-      ? 'dark'
-      : 'light';
+    return saved === 'system' ? getSystemTheme() : saved;
   });
 
   useEffect(() => {
@@ -37,6 +43,7 @@ export function ThemeProvider({ children }) {
     };
 
     updateTheme();
+
     mediaQuery.addEventListener('change', updateTheme);
 
     return () => {
@@ -49,24 +56,26 @@ export function ThemeProvider({ children }) {
   }, [theme]);
 
   const changeTheme = (newTheme) => {
+    if (!['light', 'dark', 'system'].includes(newTheme)) {
+      return;
+    }
+
     setPreference(newTheme);
     localStorage.setItem('devflow-theme', newTheme);
 
-    if (newTheme === 'system') {
-      const isDark = window.matchMedia(
-        '(prefers-color-scheme: dark)'
-      ).matches;
-
-      setTheme(isDark ? 'dark' : 'light');
-    } else {
-      setTheme(newTheme);
-    }
+    setTheme(
+      newTheme === 'system' ? getSystemTheme() : newTheme
+    );
   };
 
   return (
     <ThemeContext.Provider
-  value={{ theme, preference, setTheme: changeTheme }}
->
+      value={{
+        theme,
+        preference,
+        setTheme: changeTheme
+      }}
+    >
       {children}
     </ThemeContext.Provider>
   );
@@ -76,7 +85,9 @@ export function useTheme() {
   const context = useContext(ThemeContext);
 
   if (!context) {
-    throw new Error('useTheme must be used inside ThemeProvider');
+    throw new Error(
+      'useTheme must be used inside ThemeProvider'
+    );
   }
 
   return context;
