@@ -8,19 +8,21 @@ datasource db {
 }
 
 model User {
-  id                 String              @id @default(uuid())
-  name               String
-  username           String?             @unique
-  email              String              @unique
-  passwordHash       String
-  isActive           Boolean             @default(true)
-  deactivatedAt      DateTime?
-  createdAt          DateTime            @default(now())
-  updatedAt          DateTime            @updatedAt
-  memberships        Membership[]
-  tasksCreated       Task[]              @relation("TaskCreator")
-  tasksAssigned      Task[]              @relation("TaskAssignee")
-  tasksDeleted       Task[]              @relation("TaskDeleter")
+  id                  String              @id @default(uuid())
+  name                String
+  username            String?             @unique
+  email               String              @unique
+  passwordHash        String
+  isActive            Boolean             @default(true)
+  deactivatedAt       DateTime?
+  createdAt           DateTime            @default(now())
+  updatedAt           DateTime            @updatedAt
+  memberships         Membership[]
+  tasksCreated        Task[]              @relation("TaskCreator")
+  tasksAssigned       Task[]              @relation("TaskAssignee")
+  tasksDeleted        Task[]              @relation("TaskDeleter")
+  commentsAuthored    Comment[]           @relation("CommentAuthor")
+  commentsDeleted     Comment[]           @relation("CommentDeleter")
   passwordResetTokens PasswordResetToken[]
   auditLogs           AuditLog[]
 }
@@ -91,8 +93,28 @@ model Task {
   creator     User      @relation("TaskCreator", fields: [creatorId], references: [id])
   assignee    User?     @relation("TaskAssignee", fields: [assigneeId], references: [id])
   deletedBy   User?     @relation("TaskDeleter", fields: [deletedById], references: [id], onDelete: SetNull)
+  comments    Comment[]
 
   @@index([projectId, deletedAt])
+  @@index([deletedAt])
+}
+
+model Comment {
+  id          String    @id @default(uuid())
+  taskId      String
+  authorId    String
+  content     String
+  editedAt    DateTime?
+  deletedAt   DateTime?
+  deletedById String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  task        Task      @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  author      User      @relation("CommentAuthor", fields: [authorId], references: [id], onDelete: Restrict)
+  deletedBy   User?     @relation("CommentDeleter", fields: [deletedById], references: [id], onDelete: SetNull)
+
+  @@index([taskId, createdAt, id])
+  @@index([authorId])
   @@index([deletedAt])
 }
 

@@ -3,6 +3,12 @@ import { z } from 'zod';
 import { requireAuth } from '../middleware/require-auth.js';
 import { validateRequest } from '../middleware/validate-request.js';
 import { createDeleteTaskController } from '../controllers/task.controller.js';
+import { createCommentController } from '../controllers/comment.controller.js';
+import {
+  taskCommentParamsSchema,
+  createCommentSchema,
+  commentQuerySchema,
+} from '../schemas/comment.schema.js';
 
 const uuid = z.string().uuid();
 const paramsSchema = z.object({
@@ -31,22 +37,55 @@ function validateOrganizationHeader(req, res, next) {
 }
 
 /**
- * Router is mounted at both /tasks and /projects/:projectId/tasks.
- * The projectId route parameter, when present, is checked against the task's
- * persisted project by the service before authorization or mutation.
+ * Mounted at both /tasks and /projects/:projectId/tasks.
+ * Comment authorization derives organization scope from the persisted
+ * task -> project -> organization relationship in the comment service.
+ * The optional middleware override keeps the router testable without weakening
+ * the production default, which remains the shared requireAuth middleware.
  */
-export function createTaskRouter(service) {
+export function createTaskRouter(service, { authenticate = requireAuth } = {}) {
   const router = Router({ mergeParams: true });
   const controller = createDeleteTaskController(
     service ? { deleteTask: (args) => service.deleteTask(args) } : undefined,
   );
+  const commentController = createCommentController(
+    service
+      ? {
+          createComment: (args) => service.createComment(args),
+          listComments: (args) => service.listComments(args),
+        }
+      : undefined,
+  );
 
   router.delete(
     '/:taskId',
-    requireAuth,
+    authenticate,
     validateRequest({ params: paramsSchema, query: querySchema }),
     validateOrganizationHeader,
     controller,
+  );
+
+  router.post(
+    '/:taskId/comments',
+    authenticate,
+    validateRequest({
+      params: taskCommentParamsSchema,
+      query: commentQuerySchema,
+      body: createCommentSchema,
+    }),
+    validateOrganizationHeader,
+    commentController.create,
+  );
+
+  router.get(
+    '/:taskId/comments',
+    authenticate,
+    validateRequest({
+      params: taskCommentParamsSchema,
+      query: commentQuerySchema,
+    }),
+    validateOrganizationHeader,
+    commentController.list,
   );
 
   return router;
