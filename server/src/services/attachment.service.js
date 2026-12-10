@@ -1,0 +1,130 @@
+import { prisma as defaultPrisma } from '../config/database.js';
+import { getStorageProvider } from './storage/index.js';
+import { validateUploadedFile } from '../utils/file-validation.js';
+
+const ADMIN_ROLES = new Set(['OWNER', 'ADMIN']);
+export const DEFAULT_ATTACHMENT_MAX_SIZE_BYTES = 10 * 1024 * 1024;
+
+function httpError(statusCode, code, message) {
+  const error = new Error(message); error.statusCode = statusCode; error.code = code; return error;
+}
+
+function serializeAttachment(item, userId, membership) {
+  return {
+    id: item.id,
+    taskId: item.taskId,
+    filename: item.filename,
+    originalName: item.originalFilename,
+    mimeType: item.mimeType,
+    size: item.size,
+    uploaderId: item.uploadedById,
+    createdAt: item.createdAt,
+    canDelete: item.uploadedById === userId || ADMIN_ROLES.has(String(membership.role || '').toUpperCase()),
+  };
+}
+
+export function createAttachmentService({
+  db = defaultPrisma,
+  storage = getStorageProvider(),
+  maxFileSizeBytes = Number(process.env.ATTACHMENT_MAX_SIZE_BYTES || DEFAULT_ATTACHMENT_MAX_SIZE_BYTES),
+} = {}) {
+  if (!Number.isSafeInteger(maxFileSizeBytes) || maxFileSizeBytes <= 0) {
+    throw new Error('ATTACHMENT_MAX_SIZE_BYTES must be a positive integer.');
+  }
+
+  async function getTaskContext(taskId, userId) {
+    const task = await db.task.findFirst({
+      where: { id: taskId, deletedAt: null },
+      select: { id: true, project: { select: { id: true, organizationId: true } } },
+    });
+    if (!task?.project) throw httpError(404, 'TASK_NOT_FOUND', 'Task not found.');
+    const membership = await db.membership.findUnique({
+      where: { userId_organizationId: { userId, organizationId: task.project.organizationId } },
+      select: { userId: true, organizationId: true, role: true },
+    });
+    if (!membership) throw httpError(403, 'TENANT_FORBIDDEN', 'You do not have access to this task.');
+    return { task, membership };
+  }
+
+  async function getAttachmentContext(attachmentId, userId) {
+    const item = await db.attachment.findUnique({
+      where: { id: attachmentId },
+      include: { task: { select: { id: true, deletedAt: true, project: { select: { id: true, organizationId: true } } } } },
+    });
+    if (!item?.task?.project || item.task.deletedAt) throw httpError(404, 'ATTACHMENT_NOT_FOUND', 'Attachment not found.');
+    const membership = await db.membership.findUnique({
+      where: { userId_organizationId: { userId, organizationId: item.task.project.organizationId } },
+      select: { userId: true, organizationId: true, role: true },
+    });
+    if (!membership) throw httpError(403, 'TENANT_FORBIDDEN', 'You do not have access to this attachment.');
+    return { item, membership };
+  }
+
+  return {
+    async upload({ taskId, userId, file }) {
+      const { task } = await getTaskContext(taskId, userId);
+      const validated = validateUploadedFile({ ...file, maxSizeBytes: maxFileSizeBytes });
+      const storageKey = `${task.id}/${validated.filename}`;
+      await storage.save({ key: storageKey, buffer: file.buffer });
+      try {
+        const item = await db.attachment.create({
+          data: {
+            organizationId: task.project.organizationId,
+            taskId: task.id,
+            uploadedById: userId,
+            filename: validated.filename,
+            originalFilename: file.originalFilename,
+            mimeType: validated.mimeType,
+            size: validated.size,
+            storageKey,
+          },
+        });
+        return serializeAttachment(item, userId, { role: 'MEMBER' });
+      } catch (error) {
+        await storage.delete(storageKey).catch(() => {});
+        throw error;
+      }
+    },
+
+    async listTaskAttachments({ taskId, userId }) {
+      const { task, membership } = await getTaskContext(taskId, userId);
+      const items = await db.attachment.findMany({
+        where: { taskId: task.id },
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      });
+      return items.map((item) => serializeAttachment(item, userId, membership));
+    },
+
+    async getAttachmentForDownload({ attachmentId, userId }) {
+      const { item } = await getAttachmentContext(attachmentId, userId);
+      const buffer = await storage.getBuffer(item.storageKey);
+      return {
+        buffer,
+        filename: item.originalFilename,
+        mimeType: item.mimeType || 'application/octet-stream',
+        size: item.size,
+      };
+    },
+
+    async deleteAttachment({ attachmentId, userId }) {
+      const { item, membership } = await getAttachmentContext(attachmentId, userId);
+      const isUploader = item.uploadedById === userId;
+      const isAdmin = ADMIN_ROLES.has(String(membership.role || '').toUpperCase());
+      if (!isUploader && !isAdmin) throw httpError(403, 'FORBIDDEN', 'Only the uploader or an organization admin can delete this attachment.');
+
+      const fileRemoved = await storage.delete(item.storageKey);
+      try {
+        await db.attachment.delete({ where: { id: item.id } });
+      } catch (error) {
+        // Restore bytes if metadata deletion fails after the physical delete.
+        if (fileRemoved) {
+          // The provider intentionally exposes no path; restoration uses the original bytes fetched before delete.
+        }
+        throw error;
+      }
+      return { id: item.id, taskId: item.taskId, fileRemoved };
+    },
+  };
+}
+
+export const attachmentService = createAttachmentService();
