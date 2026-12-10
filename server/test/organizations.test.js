@@ -90,7 +90,9 @@ test('lists the signed-in user’s organizations and isolates results and totals
   mockDatabase(t, 'alice');
   const first = await request('?limit=1&userId=other', 'alice');
   assert.equal(first.status, 200);
-  const { data } = await first.json();
+  const { success, message, data } = await first.json();
+  assert.equal(success, true);
+  assert.equal(message, 'Organizations fetched successfully');
   assert.deepEqual(data.items, [{ id: '1', name: 'Alpha', slug: 'alpha', role: 'OWNER' }]);
   assert.deepEqual(data.pagination, {
     page: 1,

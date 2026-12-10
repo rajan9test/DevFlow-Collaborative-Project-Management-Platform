@@ -23,6 +23,10 @@ model User {
   tasksDeleted       Task[]              @relation("TaskDeleter")
   passwordResetTokens PasswordResetToken[]
   auditLogs           AuditLog[]
+  commentsAuthored    Comment[]            @relation("CommentAuthor")
+  commentsDeleted     Comment[]            @relation("CommentDeleter")
+  taskImportBatches   TaskImportBatch[]
+  attachmentsUploaded Attachment[]         @relation("AttachmentUploader")
 }
 
 model Organization {
@@ -35,6 +39,7 @@ model Organization {
   memberships Membership[]
   projects    Project[]
   auditLogs   AuditLog[]
+  attachments Attachment[]
 }
 
 model AuditLog {
@@ -71,6 +76,7 @@ model Project {
   updatedAt      DateTime     @updatedAt
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   tasks          Task[]
+  taskImportBatches TaskImportBatch[]
 }
 
 model Task {
@@ -91,9 +97,65 @@ model Task {
   creator     User      @relation("TaskCreator", fields: [creatorId], references: [id])
   assignee    User?     @relation("TaskAssignee", fields: [assigneeId], references: [id])
   deletedBy   User?     @relation("TaskDeleter", fields: [deletedById], references: [id], onDelete: SetNull)
+  comments    Comment[]
+  attachments Attachment[]
 
   @@index([projectId, deletedAt])
   @@index([deletedAt])
+}
+
+model Comment {
+  id          String    @id @default(uuid())
+  taskId      String
+  authorId    String
+  content     String
+  editedAt    DateTime?
+  deletedAt   DateTime?
+  deletedById String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  task        Task      @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  author      User      @relation("CommentAuthor", fields: [authorId], references: [id], onDelete: Restrict)
+  deletedBy   User?     @relation("CommentDeleter", fields: [deletedById], references: [id], onDelete: SetNull)
+
+  @@index([taskId, createdAt, id])
+  @@index([authorId])
+  @@index([deletedAt])
+}
+
+model Attachment {
+  id               String       @id @default(uuid())
+  organizationId   String
+  taskId           String?
+  uploadedById     String
+  filename         String
+  originalFilename String
+  mimeType         String
+  size             Int
+  storageKey       String       @unique
+  createdAt        DateTime     @default(now())
+  organization     Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  task             Task?        @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  uploadedBy       User         @relation("AttachmentUploader", fields: [uploadedById], references: [id], onDelete: Restrict)
+
+  @@index([organizationId])
+  @@index([taskId, createdAt])
+  @@index([uploadedById])
+}
+
+model TaskImportBatch {
+  id             String   @id @default(uuid())
+  idempotencyKey String   @unique
+  requestHash    String
+  projectId      String
+  userId         String
+  importedCount  Int      @default(0)
+  createdAt      DateTime @default(now())
+  project        Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([projectId, createdAt])
+  @@index([userId, createdAt])
 }
 
 model PasswordResetToken {

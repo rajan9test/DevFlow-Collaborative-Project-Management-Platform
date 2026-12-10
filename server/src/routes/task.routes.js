@@ -3,6 +3,8 @@ import { z } from 'zod';
 import { requireAuth } from '../middleware/require-auth.js';
 import { validateRequest } from '../middleware/validate-request.js';
 import { createDeleteTaskController } from '../controllers/task.controller.js';
+import { createCommentController } from '../controllers/comment.controller.js';
+import { taskCommentParamsSchema, createCommentSchema, commentQuerySchema } from '../schemas/comment.schema.js';
 
 const uuid = z.string().uuid();
 const paramsSchema = z.object({
@@ -40,6 +42,10 @@ export function createTaskRouter(service) {
   const controller = createDeleteTaskController(
     service ? { deleteTask: (args) => service.deleteTask(args) } : undefined,
   );
+  const commentController = createCommentController(service ? {
+    createComment: (args) => service.createComment(args),
+    listComments: (args) => service.listComments(args),
+  } : undefined);
 
   router.delete(
     '/:taskId',
@@ -48,6 +54,15 @@ export function createTaskRouter(service) {
     validateOrganizationHeader,
     controller,
   );
+
+  // Comment authorization derives tenant scope from Task -> Project -> Organization
+  // and Membership in the service; client-provided organization headers are ignored.
+  router.post('/:taskId/comments', requireAuth, validateRequest({
+    params: taskCommentParamsSchema, query: commentQuerySchema, body: createCommentSchema,
+  }), commentController.create);
+  router.get('/:taskId/comments', requireAuth, validateRequest({
+    params: taskCommentParamsSchema, query: commentQuerySchema,
+  }), commentController.list);
 
   return router;
 }

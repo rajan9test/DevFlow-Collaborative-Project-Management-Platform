@@ -37,6 +37,7 @@ RUN apt-get update \
 
 COPY --from=production-deps --chown=node:node /app/node_modules ./node_modules
 COPY --from=production-deps --chown=node:node /app/server ./server
+RUN mkdir -p /app/server/uploads && chown node:node /app/server/uploads
 
 WORKDIR /app/server
 USER node

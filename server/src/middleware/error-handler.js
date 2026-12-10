@@ -27,6 +27,7 @@ export function createErrorHandler(activeLogger = defaultLogger) {
       ? redactString(err.stack)
       : undefined;
     const safeErrors = Array.isArray(err?.errors) ? redactSensitive(err.errors) : undefined;
+    const safeDetails = err?.details !== undefined ? redactSensitive(err.details) : undefined;
 
     try {
       const logMethod = status >= 500 ? 'error' : 'warn';
@@ -61,6 +62,8 @@ export function createErrorHandler(activeLogger = defaultLogger) {
       message: clientMessage,
       requestId,
       errors: safeErrors,
+      code: typeof err?.code === 'string' ? err.code : undefined,
+      details: safeDetails,
       stack: safeStack,
     });
   };
