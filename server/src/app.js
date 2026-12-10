@@ -10,6 +10,7 @@ import registrationRoutes from './routes/registration.routes.js';
 import mentionRoutes from './routes/mention.routes.js';
 import organizationSettingsRoutes from './routes/organization-settings.routes.js';
 import taskRoutes from './routes/task.routes.js';
+import taskExportRoutes from './routes/task-export.routes.js';
 import { notFound } from './middleware/not-found.js';
 import { errorHandler } from './middleware/error-handler.js';
 
@@ -54,6 +55,7 @@ app.use('/api/v1/auth', registrationRoutes);
 app.use('/api/v1/organizations', organizationSettingsRoutes);
 app.use('/api/v1/organizations', mentionRoutes);
 app.use('/api/v1/tasks', taskRoutes);
+app.use('/api/v1/projects/:projectId/tasks', taskExportRoutes);
 app.use('/api/v1/projects/:projectId/tasks', taskRoutes);
 app.use('/api/auth', passwordResetRoutes);
 app.use('/api/auth', registrationRoutes);
