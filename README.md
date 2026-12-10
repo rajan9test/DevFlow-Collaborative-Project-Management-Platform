@@ -45,8 +45,8 @@ and server workspaces. Run these commands from the repository root:
 | `npm run build`        | Build the client and run the server syntax check                  |
 | `npm test`             | Run available workspace tests                                     |
 
-The formatting check explicitly covers the configuration, documentation and test files maintained
-by this tooling foundation. ESLint checks JavaScript and JSX files throughout the repository.
+The formatting check covers the tooling configuration, contributor guidance, and QA test files.
+ESLint checks JavaScript and JSX files throughout the repository.
 Run `npm install` after pulling changes so the root development tools are installed.
 
 Generated output, dependencies, coverage reports and Prisma migrations are excluded from formatting
