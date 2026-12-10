@@ -79,3 +79,17 @@ describe('apiRequest', () => {
     expect(new ApiError('boom', { status: 500 })).toBeInstanceOf(Error);
   });
 });
+
+
+it('preserves FormData bodies and lets the browser set the multipart boundary', async () => {
+  const form = new FormData();
+  form.append('file', new Blob(['file bytes'], { type: 'text/plain' }), 'note.txt');
+  const fetchImpl = vi.fn(async () => jsonResponse({ success: true, data: { id: 'attachment-1' } }));
+
+  await apiRequest('/tasks/task-1/attachments', { method: 'POST', body: form, fetchImpl, token: 'token-1' });
+
+  const [, init] = fetchImpl.mock.calls[0];
+  expect(init.body).toBe(form);
+  expect(init.headers).not.toHaveProperty('Content-Type');
+  expect(init.headers.Authorization).toBe('Bearer token-1');
+});
