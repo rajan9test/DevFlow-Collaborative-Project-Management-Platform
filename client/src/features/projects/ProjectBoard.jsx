@@ -121,7 +121,7 @@ export default function ProjectBoard({ project, onRefresh }) {
         <div>
           <p className="eyebrow">PROJECT BOARD</p>
           <h1 id="board-title">{project.name} board</h1>
-          <p className="project-description">Track tasks as they move through the team's workflow.</p>
+          <p className="project-description">Track tasks as they move through the team&apos;s workflow.</p>
         </div>
         <div className="project-heading-actions">
           <button
