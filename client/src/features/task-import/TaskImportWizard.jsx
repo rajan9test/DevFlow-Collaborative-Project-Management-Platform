@@ -325,7 +325,8 @@ export default function TaskImportWizard({ projectId, onImported }) {
           <div className="wizard-step">
             <div className="alert alert-success" role="status">
               <p>
-                Imported <strong>{state.result.imported}</strong> task(s) into project{' '}
+                {state.result.idempotentReplay ? 'This import was already completed. ' : 'Imported '}
+                <strong>{state.result.imported}</strong> task(s) into project{' '}
                 <code>{state.result.projectId}</code>.
               </p>
             </div>
