@@ -42,8 +42,9 @@ export async function apiRequest(path, {
   const url = `${API_BASE_URL}${path.startsWith('/') ? path : `/${path}`}`;
   const authToken = token === undefined ? getStoredToken() : token;
   const requestHeaders = { Accept: 'application/json', ...headers };
+  const isFormData = typeof FormData !== 'undefined' && body instanceof FormData;
 
-  if (body !== undefined) requestHeaders['Content-Type'] = 'application/json';
+  if (body !== undefined && !isFormData) requestHeaders['Content-Type'] = 'application/json';
   if (authToken) requestHeaders.Authorization = `Bearer ${authToken}`;
 
   let response;
@@ -51,7 +52,7 @@ export async function apiRequest(path, {
     response = await fetchImpl(url, {
       method,
       headers: requestHeaders,
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: body === undefined ? undefined : (isFormData ? body : JSON.stringify(body)),
       signal,
     });
   } catch (error) {
