@@ -1,8 +1,9 @@
 import { Link, Route, Routes } from 'react-router-dom';
+import SettingsPage from './pages/SettingsPage.jsx';
 
 function Home() {
   return <main className="shell">
-    <nav className="nav"><Link className="brand" to="/">◈ DevFlow</Link><span className="nav-note">Team workspace</span></nav>
+    <nav className="nav"><Link className="brand" to="/">◈ DevFlow</Link><span className="nav-note">Team workspace</span><Link className="nav-action" to="/settings">Profile &amp; settings</Link></nav>
     <section className="hero">
       <p className="eyebrow">COLLABORATE · PLAN · DELIVER</p>
       <h1>Make teamwork<br /><span>flow naturally.</span></h1>
@@ -15,5 +16,9 @@ function Home() {
 }
 
 export default function App() {
-  return <Routes><Route path="/" element={<Home />} /><Route path="*" element={<Home />} /></Routes>;
+  return <Routes>
+    <Route path="/" element={<Home />} />
+    <Route path="/settings" element={<SettingsPage />} />
+    <Route path="*" element={<Home />} />
+  </Routes>;
 }
