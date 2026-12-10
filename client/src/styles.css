@@ -372,3 +372,26 @@ body { color: var(--text); transition: background-color .2s ease, color .2s ease
   .global-theme-control { right: 12px; bottom: 12px; padding: 5px 7px; }
   .theme-control label { display: none; }
 }
+
+/* API documentation page */
+.api-docs-hero { padding-top: 92px; padding-bottom: 48px; }
+.api-docs-hero h1 { max-width: 850px; margin: 18px 0; color: var(--text); font-family: 'Manrope', sans-serif; font-size: clamp(42px, 7vw, 68px); line-height: 1.05; letter-spacing: -3px; }
+.api-docs-hero h1 span { color: var(--purple); }
+.api-docs-hero > p:not(.eyebrow) { max-width: 720px; color: var(--muted); font-size: 17px; line-height: 1.7; }
+.api-docs-meta { margin-top: 22px; font-size: 13px !important; }
+.api-docs-meta code, .api-docs-card code { color: var(--mint); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; overflow-wrap: anywhere; }
+.api-docs-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); gap: 16px; margin-top: 30px; }
+.api-docs-card { min-width: 0; padding: 24px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); }
+.api-docs-card h3 { margin: 0 0 10px; color: var(--text); font-size: 18px; }
+.api-docs-card p, .api-docs-convention-list p, .api-docs-state p { color: var(--muted); line-height: 1.65; }
+.api-docs-card ul { display: grid; gap: 8px; margin: 18px 0 0; padding: 0; list-style: none; }
+.api-docs-card li { padding: 8px 10px; border-radius: 8px; background: var(--surface-raised); }
+.api-docs-conventions { padding-top: 24px; padding-bottom: 90px; }
+.api-docs-convention-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 14px; }
+.api-docs-convention-list article { padding: 18px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.api-docs-convention-list h3 { margin: 0 0 8px; color: var(--text); text-transform: capitalize; }
+.api-docs-state { min-height: 230px; color: var(--muted); }
+@media (max-width: 700px) {
+  .api-docs-hero { padding-top: 64px; }
+  .api-docs-hero h1 { letter-spacing: -2px; }
+}
