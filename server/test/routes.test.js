@@ -34,3 +34,12 @@ for (const path of ['/api/v1/health', '/api/health']) {
     assert.equal(typeof body.data.uptime, 'number');
   });
 }
+
+test('task routes require the shared bearer-token authentication contract', async () => {
+  const response = await fetch(`${baseUrl}/api/v1/projects/00000000-0000-0000-0000-000000000000/tasks`);
+  const body = await response.json();
+
+  assert.equal(response.status, 401);
+  assert.equal(body.success, false);
+  assert.equal(body.code, 'UNAUTHENTICATED');
+});

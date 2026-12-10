@@ -6,8 +6,11 @@ import rateLimit from 'express-rate-limit';
 import healthRoutes from './routes/health.routes.js';
 import { notFound } from './middleware/not-found.js';
 import { errorHandler } from './middleware/error-handler.js';
+import taskRoutes from './routes/task.routes.js';
+import { prisma } from './config/database.js';
 
 const app = express();
+app.locals.prisma = prisma;
 app.use(helmet());
 app.use(cors({ origin: process.env.CLIENT_URL || 'http://localhost:5173' }));
 app.use(express.json({ limit: '1mb' }));
@@ -18,6 +21,7 @@ app.get('/', (_req, res) => res.json({ success: true, message: 'Welcome to DevFl
 // Version new API routes under /api/v1 while preserving the legacy health URL.
 app.use('/api/v1/health', healthRoutes);
 app.use('/api/health', healthRoutes);
+app.use('/api/v1', taskRoutes);
 app.use(notFound);
 app.use(errorHandler);
 export default app;
