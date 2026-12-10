@@ -22,6 +22,7 @@ model User {
   tasksAssigned      Task[]              @relation("TaskAssignee")
   tasksDeleted       Task[]              @relation("TaskDeleter")
   passwordResetTokens PasswordResetToken[]
+  auditLogs           AuditLog[]
   commentsAuthored    Comment[]            @relation("CommentAuthor")
   commentsDeleted     Comment[]            @relation("CommentDeleter")
   taskImportBatches   TaskImportBatch[]
@@ -39,7 +40,6 @@ model Organization {
   updatedAt   DateTime     @updatedAt
   memberships Membership[]
   projects    Project[]
-  auditLogs   AuditLog[]
   attachments Attachment[]
   notifications Notification[]
 }
