@@ -51,7 +51,7 @@ export function createAttachmentService({
       where: { id: attachmentId },
       include: { task: { select: { id: true, deletedAt: true, project: { select: { id: true, organizationId: true } } } } },
     });
-    if (!item?.task?.project || item.task.deletedAt) throw httpError(404, 'ATTACHMENT_NOT_FOUND', 'Attachment not found.');
+    if (!item?.task?.project || item.task.deletedAt || item.organizationId !== item.task.project.organizationId) throw httpError(404, 'ATTACHMENT_NOT_FOUND', 'Attachment not found.');
     const membership = await db.membership.findUnique({
       where: { userId_organizationId: { userId, organizationId: item.task.project.organizationId } },
       select: { userId: true, organizationId: true, role: true },
