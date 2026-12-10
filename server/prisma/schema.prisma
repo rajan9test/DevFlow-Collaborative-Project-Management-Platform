@@ -8,17 +8,17 @@ datasource db {
 }
 
 model User {
-  id           String   @id @default(uuid())
-  name         String
-  email        String   @unique
-  passwordHash  String
-  isActive      Boolean   @default(true)
-  deactivatedAt DateTime?
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
-  memberships  Membership[]
-  tasksCreated Task[]   @relation("TaskCreator")
-  tasksAssigned       Task[]              @relation("TaskAssignee")
+  id                 String              @id @default(uuid())
+  name               String
+  email              String              @unique
+  passwordHash       String
+  isActive           Boolean             @default(true)
+  deactivatedAt      DateTime?
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+  memberships        Membership[]
+  tasksCreated       Task[]              @relation("TaskCreator")
+  tasksAssigned      Task[]              @relation("TaskAssignee")
   passwordResetTokens PasswordResetToken[]
 }
 
@@ -38,6 +38,7 @@ model Membership {
   role           String       @default("MEMBER")
   user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
   @@unique([userId, organizationId])
 }
 
@@ -69,7 +70,6 @@ model Task {
   creator     User      @relation("TaskCreator", fields: [creatorId], references: [id])
   assignee    User?     @relation("TaskAssignee", fields: [assigneeId], references: [id])
 }
-
 
 model PasswordResetToken {
   id         String    @id @default(uuid())
