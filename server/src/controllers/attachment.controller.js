@@ -6,7 +6,8 @@ const maxFileSizeBytes = Number(process.env.ATTACHMENT_MAX_SIZE_BYTES || DEFAULT
 
 function contentDisposition(filename) {
   const fallback = String(filename).replace(/[\r\n"\\]/g, '_').replace(/[^\x20-\x7e]/g, '_');
-  return `attachment; filename="${fallback}"; filename*=UTF-8''${encodeURIComponent(filename)}`;
+  const encoded = encodeURIComponent(filename).replace(/[!'()*]/g, (character) => `%${character.charCodeAt(0).toString(16).toUpperCase()}`);
+  return `attachment; filename="${fallback}"; filename*=UTF-8''${encoded}`;
 }
 
 export function createAttachmentController(service = attachmentService, { maxSizeBytes = maxFileSizeBytes } = {}) {
@@ -40,6 +41,7 @@ export function createAttachmentController(service = attachmentService, { maxSiz
         res.setHeader('Content-Type', file.mimeType);
         res.setHeader('Content-Length', String(file.size));
         res.setHeader('X-Content-Type-Options', 'nosniff');
+        res.setHeader('Cache-Control', 'private, no-store');
         res.setHeader('Content-Disposition', contentDisposition(file.filename));
         return res.status(200).send(file.buffer);
       } catch (error) { return next(error); }
