@@ -17,7 +17,7 @@ export function sendSuccess(res, {
 } = {}) {
   const payload = { success: true, message, data };
   if (typeof requestId === 'string' && requestId.length > 0) payload.requestId = requestId;
-  return res.status(normalizeStatusCode(statusCode, 200, 200, 399)).json(payload);
+  return res.status(normalizeStatusCode(statusCode, 200, 200, 299)).json(payload);
 }
 
 /**
