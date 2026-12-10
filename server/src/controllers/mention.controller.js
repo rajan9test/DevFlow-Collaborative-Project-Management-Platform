@@ -1,4 +1,5 @@
 import { mentionService as defaultMentionService } from '../services/mention.service.js';
+import { sendSuccess } from '../utils/api-response.js';
 
 export function createMentionController({ service = defaultMentionService } = {}) {
   return async function parseMentions(req, res, next) {
@@ -8,8 +9,7 @@ export function createMentionController({ service = defaultMentionService } = {}
         text: req.validated.body.text,
       });
 
-      return res.status(200).json({
-        success: true,
+      return sendSuccess(res, {
         message: 'Mentions parsed successfully',
         data: result,
       });

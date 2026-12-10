@@ -1,4 +1,5 @@
 import { logger as defaultLogger, redactSensitive, redactString, sanitizePath } from '../utils/logger.js';
+import { sendError } from '../utils/api-response.js';
 
 export function createErrorHandler(activeLogger = defaultLogger) {
   return function errorHandler(err, req, res, next) {
@@ -25,6 +26,8 @@ export function createErrorHandler(activeLogger = defaultLogger) {
     const safeStack = !isProduction && typeof err?.stack === 'string'
       ? redactString(err.stack)
       : undefined;
+    const safeErrors = Array.isArray(err?.errors) ? redactSensitive(err.errors) : undefined;
+    const safeDetails = err?.details !== undefined ? redactSensitive(err.details) : undefined;
 
     try {
       const logMethod = status >= 500 ? 'error' : 'warn';
@@ -42,7 +45,8 @@ export function createErrorHandler(activeLogger = defaultLogger) {
           status,
           errorName: typeof err?.name === 'string' ? err.name : 'Error',
           errorMessage: safeErrorMessage,
-          ...(safeStack ? { stack: safeStack } : {})
+          ...(safeErrors ? { errors: safeErrors } : {}),
+          ...(safeStack ? { stack: safeStack } : {}),
         });
 
         logFn('Request failed', logMetadata);
@@ -53,11 +57,14 @@ export function createErrorHandler(activeLogger = defaultLogger) {
 
     const clientMessage = status >= 500 && isProduction ? 'Internal server error' : safeErrorMessage;
 
-    res.status(status).json({
-      success: false,
+    return sendError(res, {
+      statusCode: status,
       message: clientMessage,
       requestId,
-      ...(safeStack ? { stack: safeStack } : {})
+      errors: safeErrors,
+      code: typeof err?.code === 'string' ? err.code : undefined,
+      details: safeDetails,
+      stack: safeStack,
     });
   };
 }

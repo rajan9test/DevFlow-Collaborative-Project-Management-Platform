@@ -6,7 +6,7 @@ A student-built project management SaaS using **React + Node.js + Express + Post
 
 - `client/`: React + Vite frontend
 - `server/`: Express API using MVC-style modules
-- `docs/`: architecture, setup, environment configuration, pagination, and contribution guides
+- `docs/`: architecture, setup, [environment configuration](docs/ENVIRONMENT.md), [deployment and release guide](docs/DEPLOYMENT_AND_RELEASE_GUIDE.md), [frontend design refresh](docs/frontend-design-refresh.md), [project overview API](docs/api/projects.md), [task import](docs/TASK_IMPORT.md), [task comments](docs/COMMENTS.md), [task attachments](docs/ATTACHMENTS.md), [pagination](docs/PAGINATION.md), and contribution guides
 - `docker-compose.yml`: local PostgreSQL
 
 ## Prerequisites
@@ -51,6 +51,17 @@ Run `npm install` after pulling changes so the root development tools are instal
 
 Generated output, dependencies, coverage reports and Prisma migrations are excluded from formatting
 and linting where appropriate.
+
+## Notifications API
+Apply the server Prisma migrations before using the endpoints (`npm run db:migrate`). The notification schema is added by an additive migration after the canonical `0_init` baseline. All notification endpoints require an `Authorization: Bearer <JWT>` header. They use the shared `requireAuth` middleware, which validates HS256 tokens using `JWT_SECRET`, requires the authenticated user ID in `sub` and a future `exp` claim, and reloads the active user from the database. This repository does not yet include login/token-issuing routes, so a trusted auth provider must issue the access token.
+
+- `GET /api/v1/notifications?page=1&limit=20` returns the signed-in user's notifications in organizations where they are a current member. `page` starts at 1; `limit` defaults to 20 and must be between 1 and 100. The standard success envelope contains `success`, `message`, and `data`; `data` includes `notifications` and `pagination` (`page`, `limit`, `total`, `totalPages`).
+- `GET /api/v1/notifications/unread-count` returns the unread count in `data.count` of the standard success envelope.
+- `PATCH /api/v1/notifications/:id/read` marks an owned notification as read. Repeated requests are successful and preserve the original read timestamp. Invalid IDs return 400; missing, other-user, and non-member-organization notifications return the same 404 error envelope.
+
+The legacy `/api/notifications` routes remain available as aliases.
+
+The list and unread count include notifications only when the recipient is still a member of the notification's organization. This also applies when marking a notification as read. Pagination rejects invalid values instead of silently coercing them.
 
 ## Student contribution
 
@@ -196,3 +207,18 @@ schema exactly matches the canonical baseline before marking it applied. A maint
 `npx prisma migrate resolve --applied 0_init` from the server workspace. Never mark an
 incompatible schema as applied, reset production data, or delete migration records blindly.
 
+
+
+## Time tracking API
+
+Organization members can start and stop timers on tasks, add manual entries, and view task and project totals under `/api/v1/organizations/:organizationId`. Authors edit their own entries; organization owners and admins can correct any entry. See [docs/TIME_TRACKING.md](docs/TIME_TRACKING.md) for endpoints, validation rules, and tests.
+
+
+## Audit log retention
+
+Organization owners and admins can inspect retention policy, retention runs, and legal holds through the organization-scoped retention API. Run a bounded maintenance pass with `npm run retention:run -w server -- --mode ARCHIVE --dry-run`; see [docs/RETENTION_POLICY.md](docs/RETENTION_POLICY.md) before enabling archival or purge in production.
+
+
+## Recovering from a page error
+
+If a page cannot render, use **Try again** to retry it or **Go back** to return to the previous browser page. The recovery screen does not display technical error details.

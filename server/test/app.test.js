@@ -43,6 +43,24 @@ test('GET /api/health returns a healthy status and timestamp', async () => {
   assert.equal(typeof body.data.uptime, 'number');
 });
 
+test('project reads are mounted and require authentication', async () => {
+  const response = await fetch(`${baseUrl}/api/v1/projects/11111111-1111-4111-8111-111111111111`);
+  const body = await response.json();
+
+  assert.equal(response.status, 401);
+  assert.equal(body.code, 'UNAUTHENTICATED');
+});
+
+test('project task reads are mounted and require authentication', async () => {
+  const response = await fetch(
+    `${baseUrl}/api/v1/projects/11111111-1111-4111-8111-111111111111/tasks`,
+  );
+  const body = await response.json();
+
+  assert.equal(response.status, 401);
+  assert.equal(body.code, 'UNAUTHENTICATED');
+});
+
 test('unknown routes return a structured 404 response', async () => {
   const response = await fetch(`${baseUrl}/route-that-does-not-exist`);
   const body = await response.json();
@@ -73,4 +91,15 @@ test('malformed JSON requests return a client error', async () => {
   assert.equal(body.success, false);
   assert.equal(typeof body.message, 'string');
   assert.ok(body.message.length > 0);
+});
+
+
+test('organization member removal route is mounted and requires authentication', async () => {
+  const response = await fetch(
+    `${baseUrl}/api/v1/organizations/11111111-1111-4111-8111-111111111111/members/22222222-2222-4222-8222-222222222222`,
+    { method: 'DELETE' },
+  );
+  const body = await response.json();
+  assert.equal(response.status, 401);
+  assert.equal(body.code, 'UNAUTHENTICATED');
 });

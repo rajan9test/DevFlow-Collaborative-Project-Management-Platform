@@ -77,10 +77,14 @@ jobs:
         shell: bash
         run: |
           echo "DATABASE_URL=postgresql://ci:ci@localhost:5432/devflow?schema=public" >> "$GITHUB_ENV"
+          echo "TEST_DATABASE_URL=postgresql://ci:ci@localhost:5432/devflow?schema=public" >> "$GITHUB_ENV"
           echo "JWT_SECRET=$(node -e 'process.stdout.write(require("node:crypto").randomBytes(32).toString("hex"))')" >> "$GITHUB_ENV"
 
       - name: Run backend tests
         run: npm run test -w server
+
+      - name: Run frontend tests
+        run: npm run test -w client
 
       - name: Build React client
         run: npm run build -w client

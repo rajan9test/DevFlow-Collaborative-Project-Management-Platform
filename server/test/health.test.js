@@ -45,6 +45,7 @@ test('GET / returns the API welcome message', async () => {
   assert.deepEqual(body, {
     success: true,
     message: 'Welcome to DevFlow API',
+    data: { service: 'DevFlow API' },
   });
 });
 
