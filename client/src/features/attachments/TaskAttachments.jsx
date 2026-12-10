@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
   deleteTaskAttachment, downloadTaskAttachment, listTaskAttachments, uploadTaskAttachment,
 } from './api.js';
@@ -20,10 +20,10 @@ export default function TaskAttachments({ taskId }) {
   const [error, setError] = useState('');
   const [busyId, setBusyId] = useState('');
 
-  async function refresh(signal) {
+  const refresh = useCallback(async (signal) => {
     const response = await listTaskAttachments(taskId, { signal });
     setItems(Array.isArray(response.data) ? response.data : []);
-  }
+  }, [refresh]);
 
   useEffect(() => {
     const controller = new AbortController();
