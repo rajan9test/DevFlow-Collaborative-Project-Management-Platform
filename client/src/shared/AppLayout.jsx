@@ -30,7 +30,10 @@ export default function AppLayout({ children, projectId, workspaceName }) {
   useEffect(() => {
     if (!menuOpen) return undefined;
     function handleKeyDown(event) {
-      if (event.key === 'Escape') closeMenu({ restoreFocus: true });
+      if (event.key === 'Escape') {
+        setMenuOpen(false);
+        menuButtonRef.current?.focus();
+      }
     }
     document.addEventListener('keydown', handleKeyDown);
     return () => document.removeEventListener('keydown', handleKeyDown);
