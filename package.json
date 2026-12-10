@@ -10,14 +10,14 @@
   "scripts": {
     "dev": "concurrently \"npm run dev -w server\" \"npm run dev -w client\"",
     "build": "npm run build -w client && npm run check -w server",
-    "test": "npm run test --workspaces --if-present",
+    "test": "node --test test/*.test.mjs && npm run test --workspaces --if-present",
     "db:generate": "npm run db:generate -w server",
     "db:migrate": "npm run db:migrate -w server",
     "db:studio": "npm run db:studio -w server",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "format": "prettier . --write",
-    "format:check": "prettier --check .prettierrc.json eslint.config.js package.json CONTRIBUTING.md .github/workflows/code-quality.yml server/test/health.test.js"
+    "format:check": "prettier --check .prettierrc.json eslint.config.js package.json CONTRIBUTING.md .github/workflows/code-quality.yml server/test/health.test.js test/lint-format.test.mjs"
   },
   "devDependencies": {
     "concurrently": "^9.1.2",

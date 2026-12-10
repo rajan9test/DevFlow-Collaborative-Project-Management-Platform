@@ -3,7 +3,10 @@ export function errorHandler(err, _req, res, _next) {
   if (process.env.NODE_ENV !== 'production') console.error(err);
   res.status(status).json({
     success: false,
-    message: status >= 500 && process.env.NODE_ENV === 'production' ? 'Internal server error' : err.message,
+    message:
+      status >= 500 && process.env.NODE_ENV === 'production'
+        ? 'Internal server error'
+        : err.message,
     ...(process.env.NODE_ENV !== 'production' ? { stack: err.stack } : {})
   });
 }

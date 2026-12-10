@@ -7,7 +7,7 @@ import {
   MAX_LIMIT,
   buildPaginationMeta,
   createPaginatedResult,
-  parsePagination,
+  parsePagination
 } from '../src/utils/pagination.js';
 import { errorHandler } from '../src/middleware/error-handler.js';
 
@@ -16,28 +16,28 @@ test('parsePagination applies safe defaults when query or fields are omitted or 
     page: DEFAULT_PAGE,
     limit: DEFAULT_LIMIT,
     skip: 0,
-    take: DEFAULT_LIMIT,
+    take: DEFAULT_LIMIT
   });
 
   assert.deepEqual(parsePagination(undefined), {
     page: 1,
     limit: 20,
     skip: 0,
-    take: 20,
+    take: 20
   });
 
   assert.deepEqual(parsePagination(null), {
     page: 1,
     limit: 20,
     skip: 0,
-    take: 20,
+    take: 20
   });
 
   assert.deepEqual(parsePagination({ page: '', limit: '   ' }), {
     page: 1,
     limit: 20,
     skip: 0,
-    take: 20,
+    take: 20
   });
 });
 
@@ -46,14 +46,14 @@ test('parsePagination parses valid integer strings and numbers and computes Pris
     page: 3,
     limit: 25,
     skip: 50,
-    take: 25,
+    take: 25
   });
 
   assert.deepEqual(parsePagination({ page: ' 2 ', limit: 15 }), {
     page: 2,
     limit: 15,
     skip: 15,
-    take: 15,
+    take: 15
   });
 });
 
@@ -62,7 +62,7 @@ test('parsePagination caps limit at MAX_LIMIT and supports custom options', () =
     page: 2,
     limit: MAX_LIMIT,
     skip: 100,
-    take: MAX_LIMIT,
+    take: MAX_LIMIT
   });
 
   assert.deepEqual(
@@ -71,7 +71,7 @@ test('parsePagination caps limit at MAX_LIMIT and supports custom options', () =
       page: 1,
       limit: 50,
       skip: 0,
-      take: 50,
+      take: 50
     }
   );
 
@@ -79,7 +79,7 @@ test('parsePagination caps limit at MAX_LIMIT and supports custom options', () =
     page: 2,
     limit: 10,
     skip: 10,
-    take: 10,
+    take: 10
   });
 });
 
@@ -107,7 +107,7 @@ test('parsePagination rejects invalid page and limit values with 400 statusCode'
     { limit: 0 },
     { limit: -10 },
     { limit: Number.NaN },
-    { limit: false },
+    { limit: false }
   ];
 
   for (const query of invalidValues) {
@@ -138,7 +138,10 @@ test('parsePagination rejects non-object queries and safe-integer skip overflows
 });
 
 test('parsePagination validates configuration options strictly', () => {
-  assert.throws(() => parsePagination({}, { maxLimit: 0 }), /maxLimit must be a positive safe integer/);
+  assert.throws(
+    () => parsePagination({}, { maxLimit: 0 }),
+    /maxLimit must be a positive safe integer/
+  );
   assert.throws(
     () => parsePagination({}, { defaultLimit: 50, maxLimit: 25 }),
     /defaultLimit cannot exceed maxLimit/
@@ -153,7 +156,7 @@ test('buildPaginationMeta computes accurate metadata across boundary and empty t
     total: 0,
     totalPages: 0,
     hasNextPage: false,
-    hasPrevPage: false,
+    hasPrevPage: false
   });
 
   assert.deepEqual(buildPaginationMeta({ page: 1, limit: 20, total: 20 }), {
@@ -162,7 +165,7 @@ test('buildPaginationMeta computes accurate metadata across boundary and empty t
     total: 20,
     totalPages: 1,
     hasNextPage: false,
-    hasPrevPage: false,
+    hasPrevPage: false
   });
 
   assert.deepEqual(buildPaginationMeta({ page: 2, limit: 20, total: 45 }), {
@@ -171,7 +174,7 @@ test('buildPaginationMeta computes accurate metadata across boundary and empty t
     total: 45,
     totalPages: 3,
     hasNextPage: true,
-    hasPrevPage: true,
+    hasPrevPage: true
   });
 
   assert.deepEqual(buildPaginationMeta({ page: 3, limit: 20, total: 45 }), {
@@ -180,7 +183,7 @@ test('buildPaginationMeta computes accurate metadata across boundary and empty t
     total: 45,
     totalPages: 3,
     hasNextPage: false,
-    hasPrevPage: true,
+    hasPrevPage: true
   });
 
   assert.deepEqual(buildPaginationMeta({ page: 5, limit: 20, total: 45 }), {
@@ -189,18 +192,24 @@ test('buildPaginationMeta computes accurate metadata across boundary and empty t
     total: 45,
     totalPages: 3,
     hasNextPage: false,
-    hasPrevPage: true,
+    hasPrevPage: true
   });
 
-  assert.throws(() => buildPaginationMeta({ page: 1, limit: 20, total: -1 }), /total must be a non-negative safe integer/);
-  assert.throws(() => buildPaginationMeta({ page: 0, limit: 20, total: 10 }), /page must be a positive safe integer/);
+  assert.throws(
+    () => buildPaginationMeta({ page: 1, limit: 20, total: -1 }),
+    /total must be a non-negative safe integer/
+  );
+  assert.throws(
+    () => buildPaginationMeta({ page: 0, limit: 20, total: 10 }),
+    /page must be a positive safe integer/
+  );
 });
 
 test('createPaginatedResult packages items and pagination metadata', () => {
   const result = createPaginatedResult([{ id: '1' }, { id: '2' }], {
     page: 1,
     limit: 2,
-    total: 5,
+    total: 5
   });
 
   assert.deepEqual(result, {
@@ -211,11 +220,14 @@ test('createPaginatedResult packages items and pagination metadata', () => {
       total: 5,
       totalPages: 3,
       hasNextPage: true,
-      hasPrevPage: false,
-    },
+      hasPrevPage: false
+    }
   });
 
-  assert.throws(() => createPaginatedResult('not-an-array', { page: 1, limit: 2, total: 0 }), /items must be an array/);
+  assert.throws(
+    () => createPaginatedResult('not-an-array', { page: 1, limit: 2, total: 0 }),
+    /items must be an array/
+  );
 });
 
 test('parsePagination errors integrate cleanly with Express errorHandler returning HTTP 400', async () => {
@@ -225,7 +237,7 @@ test('parsePagination errors integrate cleanly with Express errorHandler returni
       const pagination = parsePagination(req.query);
       res.status(200).json({
         success: true,
-        data: createPaginatedResult([], { ...pagination, total: 0 }),
+        data: createPaginatedResult([], { ...pagination, total: 0 })
       });
     } catch (err) {
       next(err);

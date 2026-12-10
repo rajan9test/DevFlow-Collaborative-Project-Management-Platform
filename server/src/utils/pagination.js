@@ -95,7 +95,7 @@ export function parsePagination(query = {}, options = {}) {
     page,
     limit,
     skip,
-    take: limit,
+    take: limit
   };
 }
 
@@ -121,7 +121,7 @@ export function buildPaginationMeta({ page, limit, total }) {
     total,
     totalPages,
     hasNextPage: page < totalPages,
-    hasPrevPage: total > 0 && page > 1,
+    hasPrevPage: total > 0 && page > 1
   };
 }
 
@@ -140,6 +140,6 @@ export function createPaginatedResult(items, paginationInput) {
 
   return {
     items,
-    pagination: buildPaginationMeta(paginationInput),
+    pagination: buildPaginationMeta(paginationInput)
   };
 }

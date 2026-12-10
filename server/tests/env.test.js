@@ -9,13 +9,15 @@ import { validateEnv } from '../src/config/env.schema.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const VALID_SECRET = '9f8e7d6c5b4a39281726354453627180abcdef1234567890';
-const VALID_DB_URL = 'postgresql://devflow:strong_db_pass_99@db.example.com:5432/devflow?schema=public';
-const LOCAL_DB_URL = 'postgresql://devflow:devflow_local_password@localhost:5432/devflow?schema=public';
+const VALID_DB_URL =
+  'postgresql://devflow:strong_db_pass_99@db.example.com:5432/devflow?schema=public';
+const LOCAL_DB_URL =
+  'postgresql://devflow:devflow_local_password@localhost:5432/devflow?schema=public';
 
 test('validateEnv applies safe local defaults when optional variables are omitted', () => {
   const result = validateEnv({
     DATABASE_URL: LOCAL_DB_URL,
-    JWT_SECRET: VALID_SECRET,
+    JWT_SECRET: VALID_SECRET
   });
 
   assert.deepEqual(result, {
@@ -24,7 +26,7 @@ test('validateEnv applies safe local defaults when optional variables are omitte
     clientUrl: 'http://localhost:5173',
     databaseUrl: LOCAL_DB_URL,
     jwtSecret: VALID_SECRET,
-    jwtExpiresIn: '1d',
+    jwtExpiresIn: '1d'
   });
 });
 
@@ -35,7 +37,7 @@ test('validateEnv accepts explicit valid configuration values and boundary ports
     CLIENT_URL: 'https://app.devflow.example.com',
     DATABASE_URL: VALID_DB_URL,
     JWT_SECRET: VALID_SECRET,
-    JWT_EXPIRES_IN: '12h',
+    JWT_EXPIRES_IN: '12h'
   });
 
   assert.deepEqual(prodResult, {
@@ -44,7 +46,7 @@ test('validateEnv accepts explicit valid configuration values and boundary ports
     clientUrl: 'https://app.devflow.example.com',
     databaseUrl: VALID_DB_URL,
     jwtSecret: VALID_SECRET,
-    jwtExpiresIn: '12h',
+    jwtExpiresIn: '12h'
   });
 
   const testEnvResult = validateEnv({
@@ -52,7 +54,7 @@ test('validateEnv accepts explicit valid configuration values and boundary ports
     PORT: '1',
     DATABASE_URL: 'postgres://devflow:strong_db_pass_99@localhost:5432/devflow_test',
     JWT_SECRET: VALID_SECRET,
-    JWT_EXPIRES_IN: '3600',
+    JWT_EXPIRES_IN: '3600'
   });
   assert.equal(testEnvResult.nodeEnv, 'test');
   assert.equal(testEnvResult.port, 1);
@@ -61,7 +63,7 @@ test('validateEnv accepts explicit valid configuration values and boundary ports
   const maxPortResult = validateEnv({
     PORT: '65535',
     DATABASE_URL: LOCAL_DB_URL,
-    JWT_SECRET: VALID_SECRET,
+    JWT_SECRET: VALID_SECRET
   });
   assert.equal(maxPortResult.port, 65535);
 });
@@ -80,7 +82,7 @@ test('validateEnv fails fast when required variables are missing or whitespace-o
     () =>
       validateEnv({
         DATABASE_URL: '   ',
-        JWT_SECRET: '                                    ',
+        JWT_SECRET: '                                    '
       }),
     (err) => {
       assert.match(err.message, /DATABASE_URL: is required/);
@@ -99,7 +101,7 @@ test('validateEnv rejects invalid NODE_ENV, PORT, CLIENT_URL, DATABASE_URL, and 
         CLIENT_URL: 'ftp://invalid.local',
         DATABASE_URL: 'mysql://user:pass@localhost:3306/devflow',
         JWT_SECRET: VALID_SECRET,
-        JWT_EXPIRES_IN: '0d',
+        JWT_EXPIRES_IN: '0d'
       }),
     (err) => {
       assert.match(err.message, /NODE_ENV:/);
@@ -117,7 +119,7 @@ test('validateEnv rejects invalid NODE_ENV, PORT, CLIENT_URL, DATABASE_URL, and 
         validateEnv({
           PORT: badPort,
           DATABASE_URL: LOCAL_DB_URL,
-          JWT_SECRET: VALID_SECRET,
+          JWT_SECRET: VALID_SECRET
         }),
       /PORT: must be an integer between 1 and 65535/
     );
@@ -127,7 +129,7 @@ test('validateEnv rejects invalid NODE_ENV, PORT, CLIENT_URL, DATABASE_URL, and 
     () =>
       validateEnv({
         DATABASE_URL: 'postgresql://user:pass@localhost:5432',
-        JWT_SECRET: VALID_SECRET,
+        JWT_SECRET: VALID_SECRET
       }),
     /DATABASE_URL: must be a valid PostgreSQL connection URL/
   );
@@ -138,7 +140,7 @@ test('validateEnv rejects invalid NODE_ENV, PORT, CLIENT_URL, DATABASE_URL, and 
         validateEnv({
           DATABASE_URL: LOCAL_DB_URL,
           JWT_SECRET: VALID_SECRET,
-          JWT_EXPIRES_IN: badDuration,
+          JWT_EXPIRES_IN: badDuration
         }),
       /JWT_EXPIRES_IN:/
     );
@@ -152,7 +154,7 @@ test('validateEnv rejects weak JWT_SECRET values', () => {
     `  ${VALID_SECRET}`,
     `${VALID_SECRET}  `,
     'changeme_please_make_this_at_least_32_characters',
-    '0123456789abcdef0123456789abcdef',
+    '0123456789abcdef0123456789abcdef'
   ];
 
   for (const weakSecret of weakSecrets) {
@@ -160,7 +162,7 @@ test('validateEnv rejects weak JWT_SECRET values', () => {
       () =>
         validateEnv({
           DATABASE_URL: LOCAL_DB_URL,
-          JWT_SECRET: weakSecret,
+          JWT_SECRET: weakSecret
         }),
       (err) => {
         assert.match(err.message, /JWT_SECRET:/);
@@ -178,7 +180,7 @@ test('validateEnv enforces stricter requirements in production', () => {
         NODE_ENV: 'production',
         CLIENT_URL: 'http://localhost:5173',
         DATABASE_URL: LOCAL_DB_URL,
-        JWT_SECRET: 'replace_this_with_a_long_random_secret_at_least_32_characters',
+        JWT_SECRET: 'replace_this_with_a_long_random_secret_at_least_32_characters'
       }),
     (err) => {
       assert.match(err.message, /CLIENT_URL:/);
@@ -193,19 +195,24 @@ test('validateEnv enforces stricter requirements in production', () => {
       validateEnv({
         NODE_ENV: 'production',
         DATABASE_URL: VALID_DB_URL,
-        JWT_SECRET: VALID_SECRET,
+        JWT_SECRET: VALID_SECRET
       }),
     /CLIENT_URL: is required in production/
   );
 
-  for (const loopbackUrl of ['http://localhost:5173', 'http://127.0.0.1:5173', 'http://[::1]:5173', 'http://0.0.0.0:5173']) {
+  for (const loopbackUrl of [
+    'http://localhost:5173',
+    'http://127.0.0.1:5173',
+    'http://[::1]:5173',
+    'http://0.0.0.0:5173'
+  ]) {
     assert.throws(
       () =>
         validateEnv({
           NODE_ENV: 'production',
           CLIENT_URL: loopbackUrl,
           DATABASE_URL: VALID_DB_URL,
-          JWT_SECRET: VALID_SECRET,
+          JWT_SECRET: VALID_SECRET
         }),
       /CLIENT_URL: must not point to localhost or a loopback address in production/
     );
@@ -242,7 +249,7 @@ test('validateEnv never prints secret values in thrown errors', () => {
     () =>
       validateEnv({
         DATABASE_URL: dbUrlWithSecret,
-        JWT_SECRET: sensitiveJwtSecret,
+        JWT_SECRET: sensitiveJwtSecret
       }),
     (err) => {
       assert.equal(err.message.includes(sensitiveDbSecret), false);
@@ -266,9 +273,9 @@ test('server env.js and server.js fail fast on startup without printing secrets'
         env: {
           PATH: process.env.PATH,
           DATABASE_URL: LOCAL_DB_URL,
-          JWT_SECRET: sensitiveJwt,
+          JWT_SECRET: sensitiveJwt
         },
-        encoding: 'utf8',
+        encoding: 'utf8'
       }
     );
 

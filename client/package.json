@@ -6,7 +6,11 @@
   "scripts": {
     "dev": "vite --host 0.0.0.0",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write --ignore-path ../.prettierignore \"**/*.{js,jsx,css,html,json}\"",
+    "format:check": "prettier --check --ignore-path ../.prettierignore \"**/*.{js,jsx,css,html,json}\""
   },
   "dependencies": {
     "react": "^18.3.1",

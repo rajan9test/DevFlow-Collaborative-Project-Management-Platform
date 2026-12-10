@@ -11,7 +11,10 @@ function unauthorized(res, message = 'Authentication required') {
  * Shared auth for protected routes: HS256, mandatory exp, canonical sub,
  * current database user, and no authorization based on token org context.
  */
-export function createRequireAuth({ db = defaultPrisma, getSecret = () => process.env.JWT_SECRET } = {}) {
+export function createRequireAuth({
+  db = defaultPrisma,
+  getSecret = () => process.env.JWT_SECRET
+} = {}) {
   return async function requireAuth(req, res, next) {
     const authorization = req.headers.authorization || '';
     const match = authorization.match(/^Bearer\s+(\S+)$/i);
@@ -19,7 +22,9 @@ export function createRequireAuth({ db = defaultPrisma, getSecret = () => proces
 
     const secret = getSecret();
     if (typeof secret !== 'string' || secret.length < MIN_JWT_SECRET_LENGTH) {
-      const error = new Error('Server authentication is not configured with a sufficiently strong secret');
+      const error = new Error(
+        'Server authentication is not configured with a sufficiently strong secret'
+      );
       error.statusCode = 500;
       return next(error);
     }
@@ -31,16 +36,23 @@ export function createRequireAuth({ db = defaultPrisma, getSecret = () => proces
       return unauthorized(res, 'Invalid or expired authentication token');
     }
 
-    if (!payload || typeof payload !== 'object' ||
-        typeof payload.sub !== 'string' || payload.sub.trim().length === 0 ||
-        !Number.isInteger(payload.exp)) {
+    if (
+      !payload ||
+      typeof payload !== 'object' ||
+      typeof payload.sub !== 'string' ||
+      payload.sub.trim().length === 0 ||
+      !Number.isInteger(payload.exp)
+    ) {
       return unauthorized(res, 'Invalid or expired authentication token');
     }
 
     try {
       const user = await db.user.findUnique({ where: { id: payload.sub } });
       if (!user || user.isActive === false) {
-        return unauthorized(res, user ? 'This account has been deactivated' : 'Invalid or expired authentication token');
+        return unauthorized(
+          res,
+          user ? 'This account has been deactivated' : 'Invalid or expired authentication token'
+        );
       }
       req.user = {
         id: user.id,

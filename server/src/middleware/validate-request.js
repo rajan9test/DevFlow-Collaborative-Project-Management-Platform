@@ -1,4 +1,3 @@
-
 const REQUEST_PARTS = ['body', 'params', 'query'];
 
 export function validateRequest(schemas = {}) {

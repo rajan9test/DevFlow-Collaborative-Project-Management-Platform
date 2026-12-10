@@ -12,6 +12,7 @@ const sharedIgnores = [
   '**/coverage/**',
   '**/.next/**',
   '**/generated/**',
+  '**/prisma/migrations/**',
 ];
 
 export default [
@@ -46,7 +47,7 @@ export default [
     },
   },
   {
-    files: ['server/**/*.{js,mjs}'],
+    files: ['server/**/*.{js,mjs}', 'test/**/*.mjs'],
     languageOptions: {
       globals: { ...globals.node, ...globals.es2021 },
     },

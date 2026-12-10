@@ -11,7 +11,7 @@ const PLACEHOLDER_SECRET_PATTERNS = [
   /secret[_-]?key/i,
   /password/i,
   /0123456789/,
-  /qwerty/i,
+  /qwerty/i
 ];
 
 function emptyToUndefined(value) {
@@ -34,7 +34,9 @@ function isLocalHostname(hostname) {
 function isValidHttpUrl(value) {
   try {
     const parsed = new URL(value);
-    return (parsed.protocol === 'http:' || parsed.protocol === 'https:') && Boolean(parsed.hostname);
+    return (
+      (parsed.protocol === 'http:' || parsed.protocol === 'https:') && Boolean(parsed.hostname)
+    );
   } catch {
     return false;
   }
@@ -96,7 +98,7 @@ export function validateEnv(rawEnv = process.env) {
       typeof rawEnv.JWT_SECRET === 'string' && rawEnv.JWT_SECRET.trim().length === 0
         ? undefined
         : rawEnv.JWT_SECRET,
-    JWT_EXPIRES_IN: emptyToUndefined(rawEnv.JWT_EXPIRES_IN),
+    JWT_EXPIRES_IN: emptyToUndefined(rawEnv.JWT_EXPIRES_IN)
   };
 
   const isProduction = normalizedInput.NODE_ENV === 'production';
@@ -106,17 +108,17 @@ export function validateEnv(rawEnv = process.env) {
       .string()
       .default('development')
       .refine((val) => VALID_NODE_ENVS.includes(val), {
-        message: `must be one of: ${VALID_NODE_ENVS.join(', ')}`,
+        message: `must be one of: ${VALID_NODE_ENVS.join(', ')}`
       }),
     PORT: z
       .string()
       .default('5000')
       .refine((val) => /^\d+$/.test(val.trim()), {
-        message: 'must be an integer between 1 and 65535',
+        message: 'must be an integer between 1 and 65535'
       })
       .transform((val) => Number(val.trim()))
       .refine((num) => Number.isInteger(num) && num >= 1 && num <= 65535, {
-        message: 'must be an integer between 1 and 65535',
+        message: 'must be an integer between 1 and 65535'
       }),
     CLIENT_URL: z
       .string()
@@ -126,7 +128,7 @@ export function validateEnv(rawEnv = process.env) {
           if (isProduction) {
             ctx.addIssue({
               code: z.ZodIssueCode.custom,
-              message: 'is required in production',
+              message: 'is required in production'
             });
           }
           return;
@@ -134,14 +136,14 @@ export function validateEnv(rawEnv = process.env) {
         if (!isValidHttpUrl(val)) {
           ctx.addIssue({
             code: z.ZodIssueCode.custom,
-            message: 'must be a valid http:// or https:// URL',
+            message: 'must be a valid http:// or https:// URL'
           });
           return;
         }
         if (isProduction && isLocalHostname(new URL(val).hostname)) {
           ctx.addIssue({
             code: z.ZodIssueCode.custom,
-            message: 'must not point to localhost or a loopback address in production',
+            message: 'must not point to localhost or a loopback address in production'
           });
         }
       }),
@@ -153,14 +155,14 @@ export function validateEnv(rawEnv = process.env) {
         if (!parsedDbUrl) {
           ctx.addIssue({
             code: z.ZodIssueCode.custom,
-            message: 'must be a valid PostgreSQL connection URL (postgresql://...)',
+            message: 'must be a valid PostgreSQL connection URL (postgresql://...)'
           });
           return;
         }
         if (isProduction && parsedDbUrl.password === 'devflow_local_password') {
           ctx.addIssue({
             code: z.ZodIssueCode.custom,
-            message: 'must not use the local development password in production',
+            message: 'must not use the local development password in production'
           });
         }
       }),
@@ -172,7 +174,7 @@ export function validateEnv(rawEnv = process.env) {
         if (secretError) {
           ctx.addIssue({
             code: z.ZodIssueCode.custom,
-            message: secretError,
+            message: secretError
           });
         }
       }),
@@ -180,9 +182,9 @@ export function validateEnv(rawEnv = process.env) {
       .string()
       .default('1d')
       .refine((val) => DURATION_PATTERN.test(val.trim()), {
-        message: 'must be a positive duration (e.g. 15m, 1d, 7d) or seconds',
+        message: 'must be a positive duration (e.g. 15m, 1d, 7d) or seconds'
       })
-      .transform((val) => val.trim()),
+      .transform((val) => val.trim())
   });
 
   const result = schema.safeParse(normalizedInput);
@@ -208,6 +210,6 @@ export function validateEnv(rawEnv = process.env) {
     clientUrl: result.data.CLIENT_URL ?? 'http://localhost:5173',
     databaseUrl: result.data.DATABASE_URL,
     jwtSecret: result.data.JWT_SECRET,
-    jwtExpiresIn: result.data.JWT_EXPIRES_IN,
+    jwtExpiresIn: result.data.JWT_EXPIRES_IN
   };
 }

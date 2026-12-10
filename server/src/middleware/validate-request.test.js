@@ -225,14 +225,11 @@ test('integrates with Express and validates real HTTP requests', async () => {
 
   try {
     // Valid request
-    const validResponse = await fetch(
-      `${baseUrl}/tasks/123?page=2`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ title: '  DevFlow Task  ' })
-      }
-    );
+    const validResponse = await fetch(`${baseUrl}/tasks/123?page=2`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ title: '  DevFlow Task  ' })
+    });
 
     const validData = await validResponse.json();
 
@@ -243,14 +240,11 @@ test('integrates with Express and validates real HTTP requests', async () => {
     assert.equal(controllerCalls, 1);
 
     // Invalid request
-    const invalidResponse = await fetch(
-      `${baseUrl}/tasks/123?page=invalid`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ title: 'x' })
-      }
-    );
+    const invalidResponse = await fetch(`${baseUrl}/tasks/123?page=invalid`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ title: 'x' })
+    });
 
     const invalidData = await invalidResponse.json();
 
