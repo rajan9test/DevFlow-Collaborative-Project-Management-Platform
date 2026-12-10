@@ -1,0 +1,75 @@
+# Explanation: Notification APIs (Issue #71)
+
+## Issue being solved
+
+Issue #71 asked for notification APIs that let an authenticated user:
+
+- retrieve their notifications in pages;
+- get the number of unread notifications; and
+- mark one of their notifications as read.
+
+The APIs must not expose another user's notifications or notifications from an organization the user no longer belongs to.
+
+## What changed
+
+- Added a `Notification` Prisma model with recipient, organization, type, title, optional message, read timestamp, and creation timestamp.
+- Added PostgreSQL migrations for the existing base schema and the new notification table, including foreign keys and indexes.
+- Added JWT authentication for the notification routes. Tokens must use HS256, have the user ID in `sub`, have a valid signature using `JWT_SECRET`, and have a future `exp`.
+- Added tests for pagination, authentication, unread counts, marking notifications read, and unauthorized access.
+- Documented the API in the [README](./README.md#notifications-api).
+
+The implementation is in [notifications.routes.js](./server/src/routes/notifications.routes.js), [authenticate.js](./server/src/middleware/authenticate.js), and [schema.prisma](./server/prisma/schema.prisma).
+
+## API behavior
+
+All endpoints require:
+
+```http
+Authorization: Bearer <JWT>
+```
+
+### List notifications
+
+```http
+GET /api/notifications?page=1&limit=20
+```
+
+`page` starts at 1. `limit` defaults to 20 and must be between 1 and 100. The response includes the notification records and pagination metadata: `page`, `limit`, `total`, and `totalPages`. Results are ordered newest first.
+
+### Count unread notifications
+
+```http
+GET /api/notifications/unread-count
+```
+
+Returns a `count` for the authenticated user's unread notifications.
+
+### Mark a notification as read
+
+```http
+PATCH /api/notifications/:id/read
+```
+
+Marks the selected notification as read. Repeating the request succeeds without changing an existing read timestamp.
+
+## Authorization and edge cases
+
+- Every query is restricted to the authenticated user as recipient.
+- A notification is visible or writable only while its recipient is a member of its organization.
+- A missing notification and one owned by another user or an organization the user cannot access all return the same `404` response.
+- Missing or invalid authentication returns `401`.
+- Invalid pagination values and malformed notification IDs return `400`; page size is capped at 100 and excessively large offsets are rejected.
+- Database errors are forwarded to the existing Express error handler.
+- This repository validates access tokens but does not yet include login or token-issuing routes. A trusted authentication provider must issue compatible tokens.
+
+## Running the migrations and tests
+
+Configure `server/.env` with a reachable PostgreSQL `DATABASE_URL` and a strong `JWT_SECRET`, then run:
+
+```powershell
+npm run db:generate
+npm run db:migrate
+npm test -w server
+```
+
+The focused notification tests are in [notifications.test.js](./server/test/notifications.test.js).
