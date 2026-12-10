@@ -12,6 +12,7 @@ function httpError(statusCode, code, message) {
 function serializeAttachment(item, userId, membership) {
   return {
     id: item.id,
+    organizationId: item.organizationId,
     taskId: item.taskId,
     filename: item.filename,
     originalName: item.originalFilename,
@@ -32,45 +33,73 @@ export function createAttachmentService({
     throw new Error('ATTACHMENT_MAX_SIZE_BYTES must be a positive integer.');
   }
 
+  async function getOrganizationContext(organizationId, userId) {
+    const organization = await db.organization.findUnique({
+      where: { id: organizationId },
+      select: { id: true },
+    });
+    if (!organization) throw httpError(404, 'ORGANIZATION_NOT_FOUND', 'Organization not found.');
+    const membership = await db.membership.findUnique({
+      where: { userId_organizationId: { userId, organizationId } },
+      select: { userId: true, organizationId: true, role: true },
+    });
+    if (!membership) throw httpError(403, 'TENANT_FORBIDDEN', 'You do not have access to this organization.');
+    return { organization, membership };
+  }
+
   async function getTaskContext(taskId, userId) {
     const task = await db.task.findFirst({
       where: { id: taskId, deletedAt: null },
       select: { id: true, project: { select: { id: true, organizationId: true } } },
     });
     if (!task?.project) throw httpError(404, 'TASK_NOT_FOUND', 'Task not found.');
-    const membership = await db.membership.findUnique({
-      where: { userId_organizationId: { userId, organizationId: task.project.organizationId } },
-      select: { userId: true, organizationId: true, role: true },
-    });
-    if (!membership) throw httpError(403, 'TENANT_FORBIDDEN', 'You do not have access to this task.');
-    return { task, membership };
+    const { membership } = await getOrganizationContext(task.project.organizationId, userId);
+    return { task, organizationId: task.project.organizationId, membership };
+  }
+
+  async function resolveScope({ organizationId, taskId, userId }) {
+    if (taskId) {
+      const context = await getTaskContext(taskId, userId);
+      if (organizationId && organizationId !== context.organizationId) {
+        throw httpError(404, 'TASK_NOT_FOUND', 'Task not found.');
+      }
+      return { ...context, taskId: context.task.id };
+    }
+    if (organizationId) {
+      const context = await getOrganizationContext(organizationId, userId);
+      return { ...context, organizationId: context.organization.id, taskId: null };
+    }
+    throw httpError(400, 'ATTACHMENT_SCOPE_REQUIRED', 'Provide an organization or task scope.');
   }
 
   async function getAttachmentContext(attachmentId, userId) {
     const item = await db.attachment.findUnique({
       where: { id: attachmentId },
-      include: { task: { select: { id: true, deletedAt: true, project: { select: { id: true, organizationId: true } } } } },
+      include: {
+        task: {
+          select: { id: true, deletedAt: true, project: { select: { organizationId: true } } },
+        },
+      },
     });
-    if (!item?.task?.project || item.task.deletedAt || item.organizationId !== item.task.project.organizationId) throw httpError(404, 'ATTACHMENT_NOT_FOUND', 'Attachment not found.');
-    const membership = await db.membership.findUnique({
-      where: { userId_organizationId: { userId, organizationId: item.task.project.organizationId } },
-      select: { userId: true, organizationId: true, role: true },
-    });
-    if (!membership) throw httpError(403, 'TENANT_FORBIDDEN', 'You do not have access to this attachment.');
+    if (!item) throw httpError(404, 'ATTACHMENT_NOT_FOUND', 'Attachment not found.');
+    if (item.taskId && (!item.task || item.task.deletedAt || item.task.project.organizationId !== item.organizationId)) {
+      throw httpError(404, 'ATTACHMENT_NOT_FOUND', 'Attachment not found.');
+    }
+    const { membership } = await getOrganizationContext(item.organizationId, userId);
     return { item, membership };
   }
 
   return {
-    async upload({ taskId, userId, file }) {
-      const { task } = await getTaskContext(taskId, userId);
+    async upload({ organizationId, taskId, userId, file }) {
+      const scope = await resolveScope({ organizationId, taskId, userId });
       const validated = validateUploadedFile({ ...file, maxSizeBytes: maxFileSizeBytes });
-      const storageKey = `${task.id}/${validated.filename}`;
+      const storageKey = `${scope.organizationId}/${scope.taskId ? `${scope.taskId}/` : ''}${validated.filename}`;
       await storage.save({ key: storageKey, buffer: file.buffer });
       try {
         const item = await db.attachment.create({
           data: {
-            organizationId: task.project.organizationId,
-            taskId: task.id,
+            organizationId: scope.organizationId,
+            taskId: scope.taskId,
             uploadedById: userId,
             filename: validated.filename,
             originalFilename: file.originalFilename,
@@ -79,7 +108,7 @@ export function createAttachmentService({
             storageKey,
           },
         });
-        return serializeAttachment(item, userId, { role: 'MEMBER' });
+        return serializeAttachment(item, userId, scope.membership);
       } catch (error) {
         await storage.delete(storageKey).catch(() => {});
         throw error;
@@ -87,9 +116,18 @@ export function createAttachmentService({
     },
 
     async listTaskAttachments({ taskId, userId }) {
-      const { task, membership } = await getTaskContext(taskId, userId);
+      const { task, organizationId, membership } = await getTaskContext(taskId, userId);
       const items = await db.attachment.findMany({
-        where: { taskId: task.id, organizationId: task.project.organizationId },
+        where: { taskId: task.id, organizationId },
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      });
+      return items.map((item) => serializeAttachment(item, userId, membership));
+    },
+
+    async listOrganizationAttachments({ organizationId, userId }) {
+      const { membership } = await getOrganizationContext(organizationId, userId);
+      const items = await db.attachment.findMany({
+        where: { organizationId, taskId: null },
         orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       });
       return items.map((item) => serializeAttachment(item, userId, membership));
@@ -98,19 +136,16 @@ export function createAttachmentService({
     async getAttachmentForDownload({ attachmentId, userId }) {
       const { item } = await getAttachmentContext(attachmentId, userId);
       const buffer = await storage.getBuffer(item.storageKey);
-      return {
-        buffer,
-        filename: item.originalFilename,
-        mimeType: item.mimeType || 'application/octet-stream',
-        size: item.size,
-      };
+      return { buffer, filename: item.originalFilename, mimeType: item.mimeType || 'application/octet-stream', size: item.size };
     },
 
     async deleteAttachment({ attachmentId, userId }) {
       const { item, membership } = await getAttachmentContext(attachmentId, userId);
       const isUploader = item.uploadedById === userId;
       const isAdmin = ADMIN_ROLES.has(String(membership.role || '').toUpperCase());
-      if (!isUploader && !isAdmin) throw httpError(403, 'FORBIDDEN', 'Only the uploader or an organization admin can delete this attachment.');
+      if (!isUploader && !isAdmin) {
+        throw httpError(403, 'FORBIDDEN', 'Only the uploader or an organization admin can delete this attachment.');
+      }
 
       let originalBuffer = null;
       try {
@@ -127,7 +162,7 @@ export function createAttachmentService({
         }
         throw error;
       }
-      return { id: item.id, taskId: item.taskId, fileRemoved };
+      return { id: item.id, organizationId: item.organizationId, taskId: item.taskId, fileRemoved };
     },
   };
 }
