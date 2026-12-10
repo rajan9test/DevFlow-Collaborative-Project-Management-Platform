@@ -2,7 +2,10 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { requireAuth } from '../middleware/require-auth.js';
 import { validateRequest } from '../middleware/validate-request.js';
-import { createDeleteTaskController } from '../controllers/task.controller.js';
+import { createDeleteTaskController, createTaskController } from '../controllers/task.controller.js';
+import { createTaskAssignmentController } from '../controllers/task-assignment.controller.js';
+import { taskAssignmentBodySchema } from '../schemas/task-assignment.schema.js';
+import { TASK_STATUSES } from '../services/task-status.service.js';
 import { createCommentController } from '../controllers/comment.controller.js';
 import { taskCommentParamsSchema, createCommentSchema, commentQuerySchema } from '../schemas/comment.schema.js';
 
@@ -42,10 +45,29 @@ export function createTaskRouter(service) {
   const controller = createDeleteTaskController(
     service ? { deleteTask: (args) => service.deleteTask(args) } : undefined,
   );
+  const statusController = createTaskController(service?.changeTaskStatus ? { changeStatus: service.changeTaskStatus } : undefined);
+  const assignmentController = createTaskAssignmentController(service?.assignTask ? { assignTask: service.assignTask } : undefined);
   const commentController = createCommentController(service ? {
     createComment: (args) => service.createComment(args),
     listComments: (args) => service.listComments(args),
   } : undefined);
+
+
+  const statusBodySchema = z.object({ status: z.enum(TASK_STATUSES) }).strict();
+
+  router.patch(
+    '/:taskId/status',
+    requireAuth,
+    validateRequest({ params: paramsSchema, body: statusBodySchema }),
+    statusController.updateStatus,
+  );
+
+  router.patch(
+    '/:taskId/assignee',
+    requireAuth,
+    validateRequest({ params: paramsSchema, body: taskAssignmentBodySchema }),
+    assignmentController,
+  );
 
   router.delete(
     '/:taskId',
