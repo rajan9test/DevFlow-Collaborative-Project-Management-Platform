@@ -25,6 +25,7 @@ model User {
   auditLogs           AuditLog[]
   commentsAuthored    Comment[]            @relation("CommentAuthor")
   commentsDeleted     Comment[]            @relation("CommentDeleter")
+  taskImportBatches   TaskImportBatch[]
 }
 
 model Organization {
@@ -73,6 +74,7 @@ model Project {
   updatedAt      DateTime     @updatedAt
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   tasks          Task[]
+  taskImportBatches TaskImportBatch[]
 }
 
 model Task {
@@ -116,6 +118,21 @@ model Comment {
   @@index([taskId, createdAt, id])
   @@index([authorId])
   @@index([deletedAt])
+}
+
+model TaskImportBatch {
+  id             String   @id @default(uuid())
+  idempotencyKey String   @unique
+  requestHash    String
+  projectId      String
+  userId         String
+  importedCount  Int      @default(0)
+  createdAt      DateTime @default(now())
+  project        Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([projectId, createdAt])
+  @@index([userId, createdAt])
 }
 
 model PasswordResetToken {
