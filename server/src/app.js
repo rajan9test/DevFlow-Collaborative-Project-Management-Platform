@@ -10,6 +10,7 @@ import registrationRoutes from './routes/registration.routes.js';
 import mentionRoutes from './routes/mention.routes.js';
 import organizationSettingsRoutes from './routes/organization-settings.routes.js';
 import taskRoutes from './routes/task.routes.js';
+import userRoutes from './routes/users.routes.js';
 import { notFound } from './middleware/not-found.js';
 import { errorHandler } from './middleware/error-handler.js';
 
@@ -55,6 +56,7 @@ app.use('/api/v1/organizations', organizationSettingsRoutes);
 app.use('/api/v1/organizations', mentionRoutes);
 app.use('/api/v1/tasks', taskRoutes);
 app.use('/api/v1/projects/:projectId/tasks', taskRoutes);
+app.use('/api/v1/users', userRoutes);
 app.use('/api/auth', passwordResetRoutes);
 app.use('/api/auth', registrationRoutes);
 app.use('/api/organizations', organizationSettingsRoutes);
@@ -62,6 +64,7 @@ app.use('/api/organizations', mentionRoutes);
 // Legacy aliases remain available while clients migrate to /api/v1.
 app.use('/api/tasks', taskRoutes);
 app.use('/api/projects/:projectId/tasks', taskRoutes);
+app.use('/api/users', userRoutes);
 app.use('/api/health', healthRoutes);
 app.use(notFound);
 app.use(errorHandler);
