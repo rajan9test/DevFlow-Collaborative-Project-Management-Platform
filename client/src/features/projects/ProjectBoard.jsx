@@ -1,15 +1,18 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import TaskDetailDrawer from '../tasks/TaskDetailDrawer.jsx';
 import {
+  ALLOWED_STATUS_TRANSITIONS,
+  API_TASK_STATUS_OPTIONS,
   createProjectTask,
   formatProjectDate,
   getBoardColumns,
   isTaskOverdue,
+  updateTaskStatus,
 } from './projectService.js';
 
 export default function ProjectBoard({ project, onRefresh }) {
-  const columns = getBoardColumns(project.tasks);
+  const [boardTasks, setBoardTasks] = useState(project.tasks);
   const [selectedTaskId, setSelectedTaskId] = useState(null);
   const [showCreateForm, setShowCreateForm] = useState(false);
   const [title, setTitle] = useState('');
@@ -18,8 +21,18 @@ export default function ProjectBoard({ project, onRefresh }) {
   const [dueDate, setDueDate] = useState('');
   const [creating, setCreating] = useState(false);
   const [createError, setCreateError] = useState('');
+  const [moveError, setMoveError] = useState('');
+  const [movingTaskId, setMovingTaskId] = useState(null);
+  const [draggedTaskId, setDraggedTaskId] = useState(null);
+  const [dropTargetStatus, setDropTargetStatus] = useState(null);
 
+  useEffect(() => {
+    setBoardTasks(project.tasks);
+  }, [project.tasks]);
+
+  const columns = getBoardColumns(boardTasks);
   const selectedTask = project.tasks.find((task) => task.id === selectedTaskId) || null;
+  const isArchived = project.status?.toLowerCase() === 'archived';
 
   async function handleCreateTask(event) {
     event.preventDefault();
@@ -46,6 +59,57 @@ export default function ProjectBoard({ project, onRefresh }) {
     }
   }
 
+  async function moveTask(taskId, nextStatus) {
+    if (movingTaskId || isArchived) return;
+
+    const currentTask = boardTasks.find((task) => task.id === taskId);
+    if (!currentTask) return;
+
+    const currentStatus = currentTask.apiStatus
+      || API_TASK_STATUS_OPTIONS.find((option) => option.label === currentTask.status)?.value;
+    const allowedNext = ALLOWED_STATUS_TRANSITIONS[currentStatus] || [];
+    if (!allowedNext.includes(nextStatus)) {
+      setMoveError(`A task cannot move from ${currentStatus || currentTask.status} to ${nextStatus}.`);
+      return;
+    }
+
+    const nextLabel = API_TASK_STATUS_OPTIONS.find((option) => option.value === nextStatus)?.label;
+    if (!nextLabel) return;
+
+    setMoveError('');
+    setMovingTaskId(taskId);
+    setBoardTasks((currentTasks) => currentTasks.map((task) => (
+      task.id === taskId ? { ...task, apiStatus: nextStatus, status: nextLabel } : task
+    )));
+
+    try {
+      await updateTaskStatus(taskId, nextStatus);
+      onRefresh?.();
+    } catch (reason) {
+      setBoardTasks((currentTasks) => currentTasks.map((task) => (
+        task.id === taskId ? currentTask : task
+      )));
+      setMoveError(reason?.message || 'Could not move this task. Your change was rolled back.');
+    } finally {
+      setMovingTaskId(null);
+      setDraggedTaskId(null);
+      setDropTargetStatus(null);
+    }
+  }
+
+  function handleTaskKeyDown(event, task) {
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+    const currentStatus = task.apiStatus
+      || API_TASK_STATUS_OPTIONS.find((option) => option.label === task.status)?.value;
+    const currentIndex = columns.findIndex((column) => column.id === currentStatus);
+    const targetIndex = currentIndex + (event.key === 'ArrowRight' ? 1 : -1);
+    const target = columns[targetIndex];
+    if (!target || !(ALLOWED_STATUS_TRANSITIONS[currentStatus] || []).includes(target.id)) return;
+
+    event.preventDefault();
+    void moveTask(task.id, target.id);
+  }
+
   return (
     <div className="project-page board-page">
       <nav className="breadcrumbs" aria-label="Breadcrumb">
@@ -57,13 +121,14 @@ export default function ProjectBoard({ project, onRefresh }) {
         <div>
           <p className="eyebrow">PROJECT BOARD</p>
           <h1 id="board-title">{project.name} board</h1>
-          <p className="project-description">Track tasks as they move from planning to completion.</p>
+          <p className="project-description">Track tasks as they move through the team's workflow.</p>
         </div>
         <div className="project-heading-actions">
           <button
             type="button"
             className="primary"
             onClick={() => setShowCreateForm((open) => !open)}
+            disabled={isArchived}
           >
             {showCreateForm ? 'Cancel' : '+ New task'}
           </button>
@@ -71,6 +136,9 @@ export default function ProjectBoard({ project, onRefresh }) {
           <Link className="secondary" to={`/projects/${project.id}`}>← Project overview</Link>
         </div>
       </section>
+
+      {isArchived && <p className="board-notice" role="status">This project is archived. Task changes are disabled.</p>}
+      {moveError && <p className="form-error board-move-error" role="alert">{moveError}</p>}
 
       {showCreateForm && (
         <form className="panel create-task-form" onSubmit={handleCreateTask}>
@@ -121,28 +189,62 @@ export default function ProjectBoard({ project, onRefresh }) {
         </form>
       )}
 
-      {project.tasks.length === 0 && (
+      {boardTasks.length === 0 && (
         <p className="empty-state board-no-tasks" role="status">No tasks have been added to this project yet.</p>
       )}
       <div className="board-columns">
         {columns.map((column) => (
-          <section className="board-column" key={column.id} aria-labelledby={`column-${column.id}`}>
+          <section
+            className={`board-column${dropTargetStatus === column.id ? ' is-drop-target' : ''}`}
+            key={column.id}
+            aria-labelledby={`column-${column.id}`}
+            onDragOver={(event) => {
+              if (!isArchived && draggedTaskId) event.preventDefault();
+            }}
+            onDragEnter={() => setDropTargetStatus(column.id)}
+            onDragLeave={(event) => {
+              if (!event.currentTarget.contains(event.relatedTarget)) setDropTargetStatus(null);
+            }}
+            onDrop={(event) => {
+              event.preventDefault();
+              if (draggedTaskId) void moveTask(draggedTaskId, column.id);
+            }}
+          >
             <div className="board-column-heading">
               <h2 id={`column-${column.id}`}>{column.label}</h2>
               <span>{column.tasks.length}</span>
             </div>
             {column.tasks.length === 0 ? (
-              <p className="empty-state board-empty">No tasks in this column.</p>
+              <p className="empty-state board-empty">Drop a task here or use its move controls.</p>
             ) : (
               <ul className="board-task-list">
                 {column.tasks.map((task) => {
                   const overdue = isTaskOverdue(task);
+                  const currentStatus = task.apiStatus
+                    || API_TASK_STATUS_OPTIONS.find((option) => option.label === task.status)?.value;
+                  const allowedNext = ALLOWED_STATUS_TRANSITIONS[currentStatus] || [];
                   return (
-                    <li className="board-task-card" key={task.id}>
+                    <li
+                      className={`board-task-card${movingTaskId === task.id ? ' is-moving' : ''}`}
+                      key={task.id}
+                      draggable={!isArchived && !movingTaskId}
+                      onDragStart={(event) => {
+                        event.dataTransfer.effectAllowed = 'move';
+                        setDraggedTaskId(task.id);
+                        setMoveError('');
+                      }}
+                      onDragEnd={() => {
+                        setDraggedTaskId(null);
+                        setDropTargetStatus(null);
+                      }}
+                    >
                       <button
                         type="button"
                         className="board-task-trigger"
+                        aria-label={`Open task ${task.title}`}
+                        aria-keyshortcuts="ArrowLeft ArrowRight"
                         onClick={() => setSelectedTaskId(task.id)}
+                        onKeyDown={(event) => handleTaskKeyDown(event, task)}
                       >
                         <div className="board-task-topline">
                           <span className="task-code">{task.id.slice(0, 8).toUpperCase()}</span>
@@ -161,6 +263,25 @@ export default function ProjectBoard({ project, onRefresh }) {
                           )}
                         </div>
                       </button>
+                      {allowedNext.length > 0 && (
+                        <div className="board-task-move-actions" aria-label={`Move ${task.title}`}>
+                          {allowedNext.map((status) => {
+                            const target = API_TASK_STATUS_OPTIONS.find((option) => option.value === status);
+                            if (!target) return null;
+                            return (
+                              <button
+                                key={status}
+                                type="button"
+                                className="board-move-button"
+                                onClick={() => void moveTask(task.id, status)}
+                                disabled={Boolean(movingTaskId) || isArchived}
+                              >
+                                Move to {target.label}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
                     </li>
                   );
                 })}
