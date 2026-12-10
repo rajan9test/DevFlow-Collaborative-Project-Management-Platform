@@ -1,5 +1,6 @@
 import { prisma as defaultPrisma } from '../config/database.js';
 import { DEFAULT_SAFE_SETTINGS, SAFE_SETTING_KEYS } from '../schemas/organization.schema.js';
+import { createPaginatedResult } from '../utils/pagination.js';
 
 const UPDATE_ROLES = new Set(['OWNER', 'ADMIN']);
 
@@ -160,3 +161,29 @@ export function createOrganizationService(prisma = defaultPrisma) {
 const service = createOrganizationService();
 export const getOrganization = (input) => service.getOrganization(input);
 export const updateOrganization = (input) => service.updateOrganization(input);
+
+export async function listOrganizationsForUser(userId, { page, limit, skip, take }) {
+  const where = { userId };
+  const total = await defaultPrisma.membership.count({ where });
+
+  // Beyond the last page, avoid sending a potentially oversized offset to Prisma.
+  const memberships =
+    skip < total
+      ? await defaultPrisma.membership.findMany({
+          where,
+          orderBy: { organizationId: 'asc' },
+          skip,
+          take,
+          select: {
+            role: true,
+            organization: { select: { id: true, name: true, slug: true } },
+          },
+        })
+      : [];
+
+  const organizations = memberships.map(({ organization, role }) => ({
+    ...organization,
+    role,
+  }));
+  return createPaginatedResult(organizations, { page, limit, total });
+}
