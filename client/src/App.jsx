@@ -1,6 +1,7 @@
 import { Link, Route, Routes } from 'react-router-dom';
 import TaskImportPage from './features/task-import/TaskImportPage.jsx';
 import ErrorBoundary from './components/ErrorBoundary.jsx';
+import ThemeToggle from './COMPONENTS/ThemeToggle.jsx';
 import ProjectBoardPage from './pages/ProjectBoardPage.jsx';
 import ProjectOverviewPage from './pages/ProjectOverviewPage.jsx';
 
@@ -128,7 +129,9 @@ function Home() {
 
 export default function App() {
   return (
-    <Routes>
+    <>
+      <div className="global-theme-control"><ThemeToggle /></div>
+      <Routes>
       <Route path="/" element={<ErrorBoundary><Home /></ErrorBoundary>} />
       <Route path="/import" element={<ErrorBoundary><TaskImportPage /></ErrorBoundary>} />
       <Route path="/projects/:projectId/import" element={<ErrorBoundary><TaskImportPage /></ErrorBoundary>} />
@@ -136,5 +139,6 @@ export default function App() {
       <Route path="/projects/:projectId/board" element={<ErrorBoundary><ProjectBoardPage /></ErrorBoundary>} />
       <Route path="*" element={<ErrorBoundary><Home /></ErrorBoundary>} />
     </Routes>
+    </>
   );
 }
