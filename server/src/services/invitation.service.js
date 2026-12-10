@@ -1,6 +1,10 @@
 import {createHash,randomBytes} from 'node:crypto';
 const hash=t=>createHash('sha256').update(t).digest('hex');
 function error(message,statusCode,code){const e=new Error(message);e.statusCode=statusCode;e.code=code;return e;}
+function primaryOrigin(rawUrl) {
+  const first = String(rawUrl || 'http://localhost:5173').split(',')[0].trim();
+  return first || 'http://localhost:5173';
+}
 export function createInvitationService({db,now=()=>new Date(),getClientUrl=()=>process.env.CLIENT_URL||'http://localhost:5173'}){
  async function createForUser(userId,organizationId,rawEmail){
   const email=rawEmail.trim().toLowerCase();
@@ -13,7 +17,7 @@ export function createInvitationService({db,now=()=>new Date(),getClientUrl=()=>
   if(await db.invitation.findFirst({where:{organizationId,email,acceptedAt:null,expiresAt:{gt:time}},select:{id:true}}))throw error('An active invitation already exists for this email',409,'INVITATION_EXISTS');
   const token=randomBytes(32).toString('hex');
   const invite=await db.invitation.create({data:{organizationId,invitedById:userId,email,tokenHash:hash(token),expiresAt:new Date(time.getTime()+7*86400000)},select:{id:true,email:true,expiresAt:true,organization:{select:{name:true}}}});
-  const url=new URL('/invitations/accept',getClientUrl());url.searchParams.set('token',token);
+  const url=new URL('/invitations/accept',primaryOrigin(getClientUrl()));url.searchParams.set('token',token);
   return {id:invite.id,email:invite.email,organizationName:invite.organization.name,expiresAt:invite.expiresAt,inviteUrl:url.toString()};
  }
  async function acceptForUser(userId,userEmail,token){

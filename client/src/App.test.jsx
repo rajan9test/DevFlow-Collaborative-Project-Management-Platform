@@ -71,6 +71,23 @@ describe('application routes', () => {
     expect(await screen.findByRole('heading', { name: 'Task Activity' })).toBeInTheDocument();
   });
 
+  it('shows dashboard navigation on home when signed in', () => {
+    globalThis.localStorage.setItem('devflow_token', 'user-token');
+    renderApp('/');
+    expect(screen.getAllByRole('link', { name: /Open dashboard/i })[0]).toHaveAttribute('href', '/dashboard');
+  });
+
+  it('registers the dashboard route for authenticated users', async () => {
+    globalThis.localStorage.setItem('devflow_token', 'user-token');
+    vi.stubGlobal('fetch', vi.fn()
+      .mockResolvedValueOnce(response({ success: true, data: { user: { id: 'u1', name: 'Ada', email: 'ada@example.com' } } }))
+      .mockResolvedValueOnce(response({ success: true, data: { items: [] } }))
+      .mockResolvedValueOnce(response({ success: true, data: { completed: true, dismissed: false, steps: [] } })));
+
+    renderApp('/dashboard');
+    expect(await screen.findByRole('heading', { name: /Welcome back, Ada/i })).toBeInTheDocument();
+  });
+
   it('registers the API documentation route and renders modules from the API', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response({
       success: true,

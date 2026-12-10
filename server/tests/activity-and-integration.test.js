@@ -11,6 +11,7 @@ import { createTask } from '../src/services/task.service.js';
 import { changeTaskStatus } from '../src/services/task-status.service.js';
 import { assignTask } from '../src/services/task-assignment.service.js';
 import { createComment } from '../src/services/comment.service.js';
+import { createInvitationService } from '../src/services/invitation.service.js';
 
 const ids = {
   org: '11111111-1111-4111-8111-111111111111',
@@ -181,4 +182,31 @@ test('POST /api/v1/projects/:projectId/tasks and GET /api/v1/projects/:projectId
   } finally {
     await new Promise((resolve) => server.close(resolve));
   }
+});
+
+test('createInvitationService uses primary origin when CLIENT_URL has comma-separated origins', async () => {
+  const db = {
+    membership: {
+      findUnique: async () => ({ role: 'OWNER' }),
+    },
+    user: {
+      findUnique: async () => null,
+    },
+    invitation: {
+      findFirst: async () => null,
+      create: async ({ data }) => ({
+        id: 'inv-1',
+        email: data.email,
+        expiresAt: data.expiresAt,
+        organization: { name: 'DevFlow' },
+      }),
+    },
+  };
+
+  const service = createInvitationService({
+    db,
+    getClientUrl: () => 'http://localhost:5173,http://localhost:5174',
+  });
+  const invite = await service.createForUser(ids.actor, ids.org, 'teammate@example.com');
+  assert.match(invite.inviteUrl, /^http:\/\/localhost:5173\/invitations\/accept\?token=[a-f0-9]{64}$/);
 });

@@ -44,12 +44,26 @@ export async function assignTask(
     }
 
     const organizationId = task.project.organizationId;
-    const actorMembership = await tx.membership.findUnique({
-      where: {
-        userId_organizationId: { userId: actorId, organizationId },
-      },
-      select: { role: true },
-    });
+    const [actorMembership, assigneeMembership] = await Promise.all([
+      tx.membership.findUnique({
+        where: {
+          userId_organizationId: { userId: actorId, organizationId },
+        },
+        select: { role: true },
+      }),
+      assigneeId !== null
+        ? tx.membership.findUnique({
+            where: {
+              userId_organizationId: { userId: assigneeId, organizationId },
+            },
+            select: {
+              userId: true,
+              organizationId: true,
+              user: { select: { name: true, isActive: true } },
+            },
+          })
+        : Promise.resolve(null),
+    ]);
 
     if (!actorMembership) {
       throw httpError(403, 'You do not have access to this organization', 'TENANT_FORBIDDEN');
@@ -57,17 +71,6 @@ export async function assignTask(
 
     let assigneeSummary = null;
     if (assigneeId !== null) {
-      const assigneeMembership = await tx.membership.findUnique({
-        where: {
-          userId_organizationId: { userId: assigneeId, organizationId },
-        },
-        select: {
-          userId: true,
-          organizationId: true,
-          user: { select: { name: true, isActive: true } },
-        },
-      });
-
       if (!assigneeMembership || assigneeMembership.user?.isActive !== true) {
         throw httpError(
           422,
@@ -106,5 +109,5 @@ export async function assignTask(
     }
 
     return { ...updated, organizationId };
-  });
+  }, { maxWait: 10000, timeout: 20000 });
 }

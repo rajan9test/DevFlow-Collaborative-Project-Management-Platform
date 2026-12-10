@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
+import { getStoredToken } from '../../lib/api.js';
 import {
   acceptInvitation,
   createInvitation,
@@ -11,11 +12,15 @@ import {
 import './onboarding.css';
 
 function Layout({ title, children }) {
+  const signedIn = Boolean(getStoredToken());
   return (
     <main className="onboarding-shell">
       <nav className="onboarding-nav">
-        <Link className="brand" to="/">◈ DevFlow</Link>
-        <Link to="/onboarding">Getting started</Link>
+        <Link className="brand" to={signedIn ? '/dashboard' : '/'}>◈ DevFlow</Link>
+        <div className="actions">
+          {signedIn && <Link to="/dashboard">Dashboard</Link>}
+          <Link to="/onboarding">Getting started</Link>
+        </div>
       </nav>
       <section className="onboarding-content">
         <p className="eyebrow">WORKSPACE SETUP</p>
@@ -23,6 +28,22 @@ function Layout({ title, children }) {
         {children}
       </section>
     </main>
+  );
+}
+
+function AuthRequiredNotice({ error }) {
+  const location = useLocation();
+  if (!error) return null;
+  const isAuthError = /authentication required|invalid or expired|sign in/i.test(error);
+  return (
+    <div className="onboarding-message" role="alert">
+      <p className="form-error">{error}</p>
+      {isAuthError && (
+        <Link className="primary button" to={`/login?next=${encodeURIComponent(location.pathname)}`}>
+          Sign in to continue →
+        </Link>
+      )}
+    </div>
   );
 }
 
@@ -95,7 +116,7 @@ export function OrganizationPage() {
   return (
     <Layout title="Create or join an organization">
       <p className="onboarding-intro">Organizations keep your team’s projects and members together.</p>
-      {error && <p className="form-error" role="alert">{error}</p>}
+      <AuthRequiredNotice error={error} />
       {notice && <p role="status">{notice}</p>}
       <form className="product-form" onSubmit={(e) => submit(e, false)}>
         <h2>Create a new organization</h2>
@@ -198,8 +219,8 @@ export function ProjectPage() {
   }
 
   return (
-    <Layout title="Create your first project">
-      {error && <p role="alert" className="form-error">{error}</p>}
+    <Layout title="Create a project">
+      <AuthRequiredNotice error={error} />
       {notice && (
         <div role="status" className="onboarding-message">
           <p>{notice}</p>
@@ -297,7 +318,7 @@ export function InvitePage() {
 
   return (
     <Layout title="Invite teammates">
-      {error && <p className="form-error" role="alert">{error}</p>}
+      <AuthRequiredNotice error={error} />
       {loading ? (
         <p role="status">Loading organizations…</p>
       ) : !items.length ? (
@@ -371,8 +392,11 @@ export function InvitationAcceptPage() {
       {state.organization && (
         <div role="status" className="onboarding-message">
           <h2>You joined {state.organization.name}</h2>
-          <Link to="/organizations/new">Open workspaces &amp; projects</Link>
-          <Link to="/onboarding">Continue to checklist</Link>
+          <div className="actions">
+            <Link className="primary button" to="/dashboard">Open dashboard →</Link>
+            <Link className="secondary button" to="/organizations/new">Workspaces &amp; projects</Link>
+            <Link className="secondary button" to="/onboarding">Continue to checklist</Link>
+          </div>
         </div>
       )}
     </Layout>

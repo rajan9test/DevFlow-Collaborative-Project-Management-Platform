@@ -1,15 +1,20 @@
 import { Link, useParams } from 'react-router-dom';
+import { getStoredToken } from '../../lib/api.js';
 import TaskImportWizard from './TaskImportWizard.jsx';
 import './task-import.css';
 
 export default function TaskImportPage() {
   const { projectId } = useParams();
+  const signedIn = Boolean(getStoredToken());
 
   return (
     <main className="shell import-shell">
       <nav className="nav">
-        <Link className="brand" to="/">◈ DevFlow</Link>
+        <Link className="brand" to={signedIn ? '/dashboard' : '/'}>◈ DevFlow</Link>
         <div className="nav-actions">
+          {signedIn && (
+            <Link className="nav-note nav-link" to="/dashboard">Dashboard</Link>
+          )}
           {projectId && (
             <Link className="nav-note nav-link" to={`/projects/${projectId}`}>Back to project</Link>
           )}

@@ -9,9 +9,10 @@ function hashToken(token) {
 }
 
 function createResetUrl(token) {
-  const base =
-    process.env.PASSWORD_RESET_URL ||
-    `${process.env.CLIENT_URL || 'http://localhost:5173'}/reset-password`;
+  const primaryClientUrl =
+    String(process.env.CLIENT_URL || 'http://localhost:5173').split(',')[0].trim() ||
+    'http://localhost:5173';
+  const base = process.env.PASSWORD_RESET_URL || `${primaryClientUrl}/reset-password`;
   const url = new URL(base);
 
   if (!['http:', 'https:'].includes(url.protocol)) {

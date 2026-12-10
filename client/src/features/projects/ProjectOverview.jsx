@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { getStoredToken } from '../../lib/api.js';
 import TaskDetailDrawer from '../tasks/TaskDetailDrawer.jsx';
 import MilestoneList from './MilestoneList.jsx';
 import ProjectStats from './ProjectStats.jsx';
@@ -12,10 +13,12 @@ export default function ProjectOverview({ project, onRefresh }) {
   const [selectedTaskId, setSelectedTaskId] = useState(null);
   const selectedTask = project.tasks.find((task) => task.id === selectedTaskId) || null;
 
+  const workspaceHref = getStoredToken() ? '/dashboard' : '/';
+
   return (
     <div className="project-page">
       <nav className="breadcrumbs" aria-label="Breadcrumb">
-        <Link to="/">Workspace</Link><span aria-hidden="true">/</span><span aria-current="page">{project.name}</span>
+        <Link to={workspaceHref}>Workspace</Link><span aria-hidden="true">/</span><span aria-current="page">{project.name}</span>
       </nav>
 
       <section className="project-heading" aria-labelledby="project-title">

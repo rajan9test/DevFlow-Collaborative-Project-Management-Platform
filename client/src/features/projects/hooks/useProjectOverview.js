@@ -8,7 +8,11 @@ export default function useProjectOverview(projectId) {
   useEffect(() => {
     let active = true;
     const controller = new AbortController();
-    setState({ projectId, status: 'loading' });
+    setState((current) => (
+      current.projectId === projectId && current.status === 'success'
+        ? current
+        : { projectId, status: 'loading' }
+    ));
 
     getProjectById(projectId, { signal: controller.signal })
       .then((project) => {
