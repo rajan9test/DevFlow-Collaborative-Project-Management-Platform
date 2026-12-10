@@ -100,18 +100,22 @@ function createHarness({ storageKey = 'opaque-file.bin', deletedTask = false, tr
       },
     },
     async $transaction(callback) {
-      if (transactionError) throw transactionError;
-      return callback({
+      const draftAttachments = [...state.attachments];
+      const result = await callback({
         attachment: {
           async deleteMany({ where }) {
-            const before = state.attachments.length;
-            state.attachments = state.attachments.filter((item) =>
+            const before = draftAttachments.length;
+            const remaining = draftAttachments.filter((item) =>
               !(item.id === where.id && item.taskId === where.taskId),
             );
-            return { count: before - state.attachments.length };
+            draftAttachments.splice(0, draftAttachments.length, ...remaining);
+            return { count: before - draftAttachments.length };
           },
         },
       });
+      if (transactionError) throw transactionError;
+      state.attachments = draftAttachments;
+      return result;
     },
   };
 
