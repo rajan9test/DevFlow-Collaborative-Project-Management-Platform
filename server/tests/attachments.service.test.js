@@ -25,6 +25,7 @@ function fixture({ dbCreateFails = false } = {}) {
     [ids.admin+':'+ids.orgA,{userId:ids.admin,organizationId:ids.orgA,role:'ADMIN'}],
   ]);
   const db = {
+    organization:{findUnique:async({where})=>[ids.orgA,ids.orgB].includes(where.id)?{id:where.id}:null},
     task:{findFirst:async({where})=>taskRows.get(where.id)||null},
     membership:{findUnique:async({where})=>{
       const key=where.userId_organizationId;
@@ -113,4 +114,19 @@ test('cleans up stored bytes if database metadata creation fails',async()=>{
   const f=fixture({dbCreateFails:true});
   await assert.rejects(()=>f.service.upload({taskId:ids.taskA,userId:ids.userA,file:{buffer:jpeg,mimeType:'image/jpeg',originalFilename:'avatar.jpg'}}),/database unavailable/);
   assert.equal(f.files.size,0);
+});
+
+
+test('organization-level uploads work without a task and remain membership-scoped',async()=>{
+  const f=fixture();
+  const item=await f.service.upload({organizationId:ids.orgA,userId:ids.userA,file:{buffer:jpeg,mimeType:'image/jpeg',originalFilename:'org-file.jpg'}});
+  assert.equal(item.organizationId,ids.orgA);
+  assert.equal(item.taskId,null);
+  const listed=await f.service.listOrganizationAttachments({organizationId:ids.orgA,userId:ids.userA});
+  assert.equal(listed.length,1);
+  assert.equal(listed[0].id,item.id);
+  await assert.rejects(()=>f.service.listOrganizationAttachments({organizationId:ids.orgA,userId:ids.userB}),
+    e=>e.statusCode===403 && e.code==='TENANT_FORBIDDEN');
+  const downloaded=await f.service.getAttachmentForDownload({attachmentId:item.id,userId:ids.userA});
+  assert.deepEqual(downloaded.buffer,jpeg);
 });
