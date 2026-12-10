@@ -22,6 +22,48 @@ Frontend: http://localhost:5173
 API: http://localhost:5000/api  
 Health: http://localhost:5000/api/health
 
+## Password reset API
+
+Password reset uses a random, one-time token that expires after 30 minutes. The token is stored as a SHA-256 hash. Requests for unknown and known email addresses return the same response to avoid account enumeration.
+
+Request a reset:
+
+```http
+POST /api/auth/password-reset-requests
+Content-Type: application/json
+```
+
+```json
+{ "email": "person@example.com" }
+```
+
+Accepted (`202`), whether or not the account exists:
+
+```json
+{ "success": true, "message": "If an account exists for that email, password reset instructions will be sent." }
+```
+
+Complete the reset with the token sent by email:
+
+```http
+POST /api/auth/password-resets/confirm
+Content-Type: application/json
+```
+
+```json
+{ "token": "<reset-token>", "newPassword": "NewSecurePassword!42" }
+```
+
+Success (`200`):
+
+```json
+{ "success": true, "message": "Password reset successfully" }
+```
+
+Invalid, expired, or already-used tokens return `400` with `{ "success": false, "message": "Invalid or expired reset token" }`. New passwords must be 12–128 characters, include lowercase, uppercase, numeric and symbol characters, and fit bcrypt's 72-byte limit. Request validation errors return `400` with field details. The endpoints are rate-limited.
+
+Configure `PASSWORD_RESET_URL` as the frontend reset page. Configure the optional `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD`, and `MAIL_FROM` settings to send reset emails. In development, delivery handling is logged without account, recipient, or token details. If SMTP is not configured in development, no email is sent. Reset tokens and password hashes are never returned by the API or written to logs. After changing the Prisma schema, run `npm run db:generate && npm run db:migrate`.
+
 ## Student contribution
 Read [CONTRIBUTING.md](CONTRIBUTING.md), choose an open issue, wait for assignment, create a feature branch, and submit a pull request referencing the issue. Do not work on an issue assigned to another student.
 
