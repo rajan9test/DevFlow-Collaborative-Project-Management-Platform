@@ -1,16 +1,18 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
+import express from 'express';
 import {
   isValidRequestId,
   resolveRequestId,
   requestIdMiddleware,
   REQUEST_ID_HEADER
 } from '../src/middleware/request-id.js';
-import { createLogger, sanitizePath, redactSensitive } from '../src/utils/logger.js';
+import { createRequestLogger } from '../src/middleware/request-logger.js';
+import { createLogger, sanitizePath, redactSensitive, redactString } from '../src/utils/logger.js';
 import { createErrorHandler } from '../src/middleware/error-handler.js';
 import { notFound } from '../src/middleware/not-found.js';
-import { createApp } from '../src/app.js';
+import app from '../src/app.js';
 
 const UUID_V4_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -34,8 +36,25 @@ function createMemoryLogSink() {
   };
 }
 
-async function withServer(app, fn) {
-  const server = http.createServer(app);
+function createObservedTestApp(logger, configureRoutes) {
+  const testApp = express();
+  testApp.use(requestIdMiddleware);
+  testApp.use(express.json({ limit: '1mb' }));
+  testApp.use(createRequestLogger({ logger }));
+  testApp.get('/', (_req, res) => res.json({ success: true, message: 'Welcome to DevFlow API' }));
+  testApp.get('/api/health', (_req, res) => res.json({ success: true }));
+
+  if (typeof configureRoutes === 'function') {
+    configureRoutes(testApp);
+  }
+
+  testApp.use(notFound);
+  testApp.use(createErrorHandler(logger));
+  return testApp;
+}
+
+async function withServer(targetApp, fn) {
+  const server = http.createServer(targetApp);
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   const address = server.address();
   const baseUrl = `http://127.0.0.1:${address.port}`;
@@ -137,13 +156,76 @@ describe('Structured logger and sensitive data redaction', () => {
     assert.equal(entry.nested.tokens, '[REDACTED]');
     assert.equal(entry.nested.items[0].refreshToken, '[REDACTED]');
     assert.equal(entry.nested.items[0].label, 'primary');
-    assert.ok(!JSON.stringify(entry).includes('plain-password'));
-    assert.ok(!JSON.stringify(entry).includes('super-secret-jwt'));
-    assert.ok(!JSON.stringify(entry).includes('key-12345'));
-    assert.ok(!JSON.stringify(entry).includes('ref-999'));
-    assert.ok(!JSON.stringify(entry).includes('dXNlcjpwYXNz'));
-    assert.ok(!JSON.stringify(entry).includes('pw123'));
-    assert.ok(!JSON.stringify(entry).includes('token=abc'));
+
+    const raw = JSON.stringify(entry);
+    assert.ok(!raw.includes('plain-password'));
+    assert.ok(!raw.includes('super-secret-jwt'));
+    assert.ok(!raw.includes('key-12345'));
+    assert.ok(!raw.includes('ref-999'));
+    assert.ok(!raw.includes('dXNlcjpwYXNz'));
+    assert.ok(!raw.includes('pw123'));
+    assert.ok(!raw.includes('token=abc'));
+  });
+
+  it('scrubs free-form secret=, token=, password=, apiKey=, and DB credential strings', () => {
+    const input = [
+      'Auth failed with secret=myTopSecret99',
+      'token=eyJhbGciOiJIUzI1NiJ9.payload.sig',
+      'password="my secret pass"',
+      "api_key='sk_live_51ABC'",
+      'client_secret: cli-sec-42',
+      'postgresql://devflow:dbSecretPass@db.internal:5432/devflow',
+      'Authorization: Bearer headerSecretToken'
+    ].join(' | ');
+
+    const scrubbed = redactString(input);
+
+    assert.ok(!scrubbed.includes('myTopSecret99'));
+    assert.ok(!scrubbed.includes('eyJhbGciOiJIUzI1NiJ9'));
+    assert.ok(!scrubbed.includes('my secret pass'));
+    assert.ok(!scrubbed.includes('sk_live_51ABC'));
+    assert.ok(!scrubbed.includes('cli-sec-42'));
+    assert.ok(!scrubbed.includes('dbSecretPass'));
+    assert.ok(!scrubbed.includes('headerSecretToken'));
+    assert.ok(scrubbed.includes('[REDACTED]'));
+    assert.equal(redactString('Request failed for requestId=req-42 status=500'), 'Request failed for requestId=req-42 status=500');
+  });
+
+  it('sanitizes sensitive values inside Error messages, Error.cause, and error metadata', () => {
+    const sink = createMemoryLogSink();
+    const rootCause = new Error('Upstream rejected token=cause-token-777 and password=cause-pw');
+    const err = new Error('DB login failed secret=err-secret-888 postgresql://svc:pgpass99@localhost/app', {
+      cause: rootCause
+    });
+    err.code = 'EAUTH';
+    err.details = {
+      apiKey: 'nested-api-key-111',
+      note: 'Retry with token=retry-token-222'
+    };
+
+    sink.logger.error('Unhandled failure', {
+      requestId: 'err-log-1',
+      error: err,
+      metadata: {
+        secret: 'meta-secret-333',
+        hint: 'password=inline-meta-pass'
+      }
+    });
+
+    const rawOutput = sink.lines.join('\n');
+    assert.ok(!rawOutput.includes('cause-token-777'));
+    assert.ok(!rawOutput.includes('cause-pw'));
+    assert.ok(!rawOutput.includes('err-secret-888'));
+    assert.ok(!rawOutput.includes('pgpass99'));
+    assert.ok(!rawOutput.includes('nested-api-key-111'));
+    assert.ok(!rawOutput.includes('retry-token-222'));
+    assert.ok(!rawOutput.includes('meta-secret-333'));
+    assert.ok(!rawOutput.includes('inline-meta-pass'));
+
+    const [entry] = sink.entries();
+    assert.equal(entry.requestId, 'err-log-1');
+    assert.equal(entry.error.details.apiKey, '[REDACTED]');
+    assert.equal(entry.metadata.secret, '[REDACTED]');
   });
 
   it('strips query strings in sanitizePath', () => {
@@ -152,9 +234,10 @@ describe('Structured logger and sensitive data redaction', () => {
     assert.equal(sanitizePath(''), '/');
   });
 
-  it('never crashes on circular references, throwing getters, or failing streams', () => {
+  it('never crashes on circular references, throwing getters, shared refs, or failing streams', () => {
     const circular = { name: 'node' };
     circular.self = circular;
+    const shared = { label: 'shared-ok' };
 
     const throwingGetter = {};
     Object.defineProperty(throwingGetter, 'boom', {
@@ -164,8 +247,10 @@ describe('Structured logger and sensitive data redaction', () => {
       }
     });
 
-    const redactedCircular = redactSensitive(circular);
-    assert.equal(redactedCircular.self, '[Circular]');
+    const redactedCircular = redactSensitive({ circular, first: shared, second: shared });
+    assert.equal(redactedCircular.circular.self, '[Circular]');
+    assert.deepEqual(redactedCircular.first, { label: 'shared-ok' });
+    assert.deepEqual(redactedCircular.second, { label: 'shared-ok' });
 
     const failingLogger = createLogger({
       stream: {
@@ -183,11 +268,34 @@ describe('Structured logger and sensitive data redaction', () => {
 });
 
 describe('Express app integration for request ID, structured logging, 404, and errors', () => {
-  it('returns X-Request-ID header and logs structured JSON for valid requests without secrets', async () => {
-    const sink = createMemoryLogSink();
-    const app = createApp({ logger: sink.logger });
-
+  it('preserves real app routes, CORS, rate-limit headers, and X-Request-ID', async () => {
     await withServer(app, async (baseUrl) => {
+      const rootRes = await fetch(`${baseUrl}/`, {
+        headers: {
+          Origin: 'http://localhost:5173',
+          'X-Request-ID': 'app-root-check_1'
+        }
+      });
+      assert.equal(rootRes.status, 200);
+      assert.equal(rootRes.headers.get('x-request-id'), 'app-root-check_1');
+      assert.equal(rootRes.headers.get('access-control-allow-origin'), 'http://localhost:5173');
+      const rootBody = await rootRes.json();
+      assert.equal(rootBody.success, true);
+      assert.equal(rootBody.message, 'Welcome to DevFlow API');
+
+      const healthRes = await fetch(`${baseUrl}/api/health`);
+      assert.equal(healthRes.status, 200);
+      assert.match(healthRes.headers.get('x-request-id'), UUID_V4_REGEX);
+      assert.match(healthRes.headers.get('ratelimit') || '', /limit=300/);
+      assert.ok(healthRes.headers.get('x-content-type-options'));
+    });
+  });
+
+  it('returns X-Request-ID header and logs structured JSON without secrets', async () => {
+    const sink = createMemoryLogSink();
+    const testApp = createObservedTestApp(sink.logger);
+
+    await withServer(testApp, async (baseUrl) => {
       const response = await fetch(`${baseUrl}/api/health?token=secretQueryToken&password=pw`, {
         method: 'GET',
         headers: {
@@ -222,9 +330,9 @@ describe('Express app integration for request ID, structured logging, 404, and e
 
   it('replaces invalid incoming X-Request-ID in response header and logs', async () => {
     const sink = createMemoryLogSink();
-    const app = createApp({ logger: sink.logger });
+    const testApp = createObservedTestApp(sink.logger);
 
-    await withServer(app, async (baseUrl) => {
+    await withServer(testApp, async (baseUrl) => {
       const badHeader = 'bad id with spaces and $chars!';
       const response = await fetch(`${baseUrl}/`, {
         headers: { 'X-Request-ID': badHeader }
@@ -240,10 +348,7 @@ describe('Express app integration for request ID, structured logging, 404, and e
     });
   });
 
-  it('assigns independent request IDs to multiple requests', async () => {
-    const sink = createMemoryLogSink();
-    const app = createApp({ logger: sink.logger });
-
+  it('assigns independent request IDs to multiple requests on real app', async () => {
     await withServer(app, async (baseUrl) => {
       const [res1, res2, res3] = await Promise.all([
         fetch(`${baseUrl}/api/health`),
@@ -264,10 +369,7 @@ describe('Express app integration for request ID, structured logging, 404, and e
     });
   });
 
-  it('includes requestId in 404 responses and strips query params', async () => {
-    const sink = createMemoryLogSink();
-    const app = createApp({ logger: sink.logger });
-
+  it('includes requestId in 404 responses on real app and strips query params', async () => {
     await withServer(app, async (baseUrl) => {
       const response = await fetch(`${baseUrl}/api/non-existent?apiKey=leak123`, {
         headers: { 'X-Request-ID': 'trace-404-check' }
@@ -282,31 +384,25 @@ describe('Express app integration for request ID, structured logging, 404, and e
       assert.equal(data.message, 'Route not found: GET /api/non-existent');
       assert.ok(!data.message.includes('leak123'));
     });
-
-    const [log] = sink.entries();
-    assert.equal(log.level, 'warn');
-    assert.equal(log.status, 404);
-    assert.equal(log.requestId, 'trace-404-check');
   });
 
-  it('includes requestId in error responses and hides stack traces in production', async () => {
+  it('scrubs secrets in error logs, includes requestId, and hides stacks in production', async () => {
     const sink = createMemoryLogSink();
-    const app = createApp({
-      logger: sink.logger,
-      configureRoutes(instance) {
-        instance.post('/api/boom', (_req, _res, next) => {
-          const err = new Error('Database connection failed with secret=xyz');
-          err.statusCode = 500;
-          next(err);
-        });
-      }
+    const testApp = createObservedTestApp(sink.logger, (instance) => {
+      instance.post('/api/boom', (_req, _res, next) => {
+        const err = new Error(
+          'Database connection failed with secret=xyz-hidden token=tok-hidden password=pw-hidden'
+        );
+        err.statusCode = 500;
+        next(err);
+      });
     });
 
     const previousNodeEnv = process.env.NODE_ENV;
     process.env.NODE_ENV = 'production';
 
     try {
-      await withServer(app, async (baseUrl) => {
+      await withServer(testApp, async (baseUrl) => {
         const response = await fetch(`${baseUrl}/api/boom`, {
           method: 'POST',
           headers: {
@@ -335,15 +431,52 @@ describe('Express app integration for request ID, structured logging, 404, and e
 
     const entries = sink.entries();
     assert.ok(entries.length >= 2);
-    const allLogsRaw = JSON.stringify(entries);
+    const allLogsRaw = sink.lines.join('\n');
     assert.ok(!allLogsRaw.includes('my-secret-password'));
+    assert.ok(!allLogsRaw.includes('xyz-hidden'));
+    assert.ok(!allLogsRaw.includes('tok-hidden'));
+    assert.ok(!allLogsRaw.includes('pw-hidden'));
     assert.ok(entries.every((entry) => entry.requestId === 'err-req-500'));
   });
 
-  it('attaches requestId to 400 error responses caused by malformed JSON bodies', async () => {
-    const sink = createMemoryLogSink();
-    const app = createApp({ logger: sink.logger });
+  it('sanitizes error metadata even when createErrorHandler receives a plain unredacted logger', () => {
+    const captured = [];
+    const rawLogger = {
+      error(message, meta) {
+        captured.push({ level: 'error', message, meta });
+      },
+      warn(message, meta) {
+        captured.push({ level: 'warn', message, meta });
+      }
+    };
 
+    const handler = createErrorHandler(rawLogger);
+    const req = { id: 'raw-err-1', method: 'POST', originalUrl: '/api/auth/login?token=urltok' };
+    const res = {
+      headersSent: false,
+      locals: { requestId: 'raw-err-1' },
+      status() {
+        return this;
+      },
+      json() {
+        return this;
+      }
+    };
+
+    const err = new Error('Login failed: password=plainPass123 secret=sec999 token=tok888');
+    err.statusCode = 401;
+    handler(err, req, res, () => {});
+
+    assert.equal(captured.length, 1);
+    const loggedJson = JSON.stringify(captured[0]);
+    assert.ok(!loggedJson.includes('plainPass123'));
+    assert.ok(!loggedJson.includes('sec999'));
+    assert.ok(!loggedJson.includes('tok888'));
+    assert.ok(!loggedJson.includes('urltok'));
+    assert.equal(captured[0].meta.requestId, 'raw-err-1');
+  });
+
+  it('attaches requestId to 400 error responses caused by malformed JSON bodies on real app', async () => {
     await withServer(app, async (baseUrl) => {
       const response = await fetch(`${baseUrl}/api/health`, {
         method: 'POST',

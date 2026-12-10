@@ -1,4 +1,4 @@
-import { logger as defaultLogger, sanitizePath } from '../utils/logger.js';
+import { logger as defaultLogger, redactSensitive, redactString, sanitizePath } from '../utils/logger.js';
 
 export function createErrorHandler(activeLogger = defaultLogger) {
   return function errorHandler(err, req, res, next) {
@@ -18,9 +18,13 @@ export function createErrorHandler(activeLogger = defaultLogger) {
       || null;
 
     const path = sanitizePath(req?.originalUrl || req?.url || '/');
-    const errorMessage = typeof err?.message === 'string' && err.message.length > 0
+    const rawErrorMessage = typeof err?.message === 'string' && err.message.length > 0
       ? err.message
       : 'Internal server error';
+    const safeErrorMessage = redactString(rawErrorMessage);
+    const safeStack = !isProduction && typeof err?.stack === 'string'
+      ? redactString(err.stack)
+      : undefined;
 
     try {
       const logMethod = status >= 500 ? 'error' : 'warn';
@@ -31,27 +35,29 @@ export function createErrorHandler(activeLogger = defaultLogger) {
           : null;
 
       if (logFn) {
-        logFn('Request failed', {
+        const logMetadata = redactSensitive({
           requestId,
           method: req?.method || 'UNKNOWN',
           path,
           status,
-          errorName: err?.name || 'Error',
-          errorMessage,
-          ...(!isProduction && typeof err?.stack === 'string' ? { stack: err.stack } : {})
+          errorName: typeof err?.name === 'string' ? err.name : 'Error',
+          errorMessage: safeErrorMessage,
+          ...(safeStack ? { stack: safeStack } : {})
         });
+
+        logFn('Request failed', logMetadata);
       }
     } catch {
       // Never allow logging failures to interfere with error responses
     }
 
-    const clientMessage = status >= 500 && isProduction ? 'Internal server error' : errorMessage;
+    const clientMessage = status >= 500 && isProduction ? 'Internal server error' : safeErrorMessage;
 
     res.status(status).json({
       success: false,
       message: clientMessage,
       requestId,
-      ...(!isProduction && typeof err?.stack === 'string' ? { stack: err.stack } : {})
+      ...(safeStack ? { stack: safeStack } : {})
     });
   };
 }
