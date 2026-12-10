@@ -12,6 +12,7 @@
     "db:validate": "prisma validate",
     "db:migrate": "prisma migrate dev",
     "db:studio": "prisma studio",
+    "retention:run": "node src/jobs/retention.job.js",
     "release:check": "node src/utils/release-preflight.js"
   },
   "dependencies": {
