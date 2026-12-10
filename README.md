@@ -52,6 +52,15 @@ Run `npm install` after pulling changes so the root development tools are instal
 Generated output, dependencies, coverage reports and Prisma migrations are excluded from formatting
 and linting where appropriate.
 
+## Notifications API
+Apply the server Prisma migrations before using the endpoints (`npm run db:migrate`). All notification endpoints require an `Authorization: Bearer <JWT>` header. The API validates HS256 tokens using `JWT_SECRET`; they must have the authenticated user ID in `sub` and a future `exp` claim. This repository does not yet include login/token-issuing routes, so a trusted auth provider must issue the access token.
+
+- `GET /api/notifications?page=1&limit=20` returns the signed-in user's notifications in organizations where they are a current member. `page` starts at 1; `limit` defaults to 20 and must be between 1 and 100. The response includes `notifications` and `pagination` (`page`, `limit`, `total`, `totalPages`).
+- `GET /api/notifications/unread-count` returns `{ "count": number }` for unread notifications in those organizations.
+- `PATCH /api/notifications/:id/read` marks an owned notification as read. Repeated requests are successful and preserve the original read timestamp. Invalid IDs return 400; missing, other-user, and non-member-organization notifications return the same 404 response.
+
+The list and unread count include notifications only when the recipient is still a member of the notification's organization. This also applies when marking a notification as read. Pagination rejects invalid values instead of silently coercing them.
+
 ## Student contribution
 
 Read [CONTRIBUTING.md](CONTRIBUTING.md), choose an open issue, wait for assignment, create a feature

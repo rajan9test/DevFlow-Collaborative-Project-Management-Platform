@@ -27,6 +27,7 @@ model User {
   commentsDeleted     Comment[]            @relation("CommentDeleter")
   taskImportBatches   TaskImportBatch[]
   attachmentsUploaded Attachment[]         @relation("AttachmentUploader")
+  notifications Notification[] @relation("NotificationRecipient")
 }
 
 model Organization {
@@ -40,6 +41,7 @@ model Organization {
   projects    Project[]
   auditLogs   AuditLog[]
   attachments Attachment[]
+  notifications Notification[]
 }
 
 model AuditLog {
@@ -168,4 +170,20 @@ model PasswordResetToken {
   user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, consumedAt, expiresAt])
+}
+
+model Notification {
+  id             String       @id @default(uuid())
+  recipientId    String
+  organizationId String
+  type           String
+  title          String
+  message        String?
+  readAt         DateTime?
+  createdAt      DateTime     @default(now())
+  recipient      User         @relation("NotificationRecipient", fields: [recipientId], references: [id], onDelete: Cascade)
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([recipientId, organizationId, createdAt])
+  @@index([recipientId, organizationId, readAt])
 }
