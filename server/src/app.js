@@ -15,6 +15,8 @@ app.use(express.urlencoded({ extended: true }));
 if (process.env.NODE_ENV !== 'test') app.use(morgan('dev'));
 app.use('/api', rateLimit({ windowMs: 15 * 60 * 1000, limit: 300, standardHeaders: 'draft-7', legacyHeaders: false }));
 app.get('/', (_req, res) => res.json({ success: true, message: 'Welcome to DevFlow API' }));
+app.use('/api/v1/health', healthRoutes);
+// Keep the original health path available for existing clients.
 app.use('/api/health', healthRoutes);
 app.use(notFound);
 app.use(errorHandler);
