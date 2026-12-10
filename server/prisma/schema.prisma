@@ -48,14 +48,19 @@ model Organization {
 model AuditLog {
   id             String       @id @default(uuid())
   organizationId String
-  actorId        String
+  actorId        String?
   action         String
+  entityType     String       @default("UNKNOWN")
+  entityId       String?
   metadata       Json         @default("{}")
   createdAt      DateTime     @default(now())
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  actor          User         @relation(fields: [actorId], references: [id], onDelete: Cascade)
+  actor          User?        @relation(fields: [actorId], references: [id], onDelete: Cascade)
 
   @@index([organizationId, createdAt])
+  @@index([organizationId, createdAt, id])
+  @@index([createdAt, id])
+  @@index([entityType, entityId])
 }
 
 model Membership {
@@ -205,4 +210,58 @@ model TimeEntry {
 
   @@index([taskId, startedAt])
   @@index([userId, endedAt])
+}
+
+model ArchivedAuditLog {
+  id                String   @id
+  organizationId    String
+  actorId           String?
+  action            String
+  entityType        String
+  entityId          String?
+  metadata          Json?
+  originalCreatedAt DateTime
+  archivedAt        DateTime @default(now())
+
+  @@index([organizationId, archivedAt, id])
+  @@index([archivedAt, id])
+  @@index([organizationId, originalCreatedAt])
+}
+
+model LegalHold {
+  id               String    @id @default(uuid())
+  organizationId   String
+  targetAuditLogId String?
+  reason           String
+  status           String    @default("ACTIVE")
+  createdById      String
+  createdAt        DateTime  @default(now())
+  releasedById     String?
+  releasedAt       DateTime?
+
+  @@index([organizationId, status, targetAuditLogId])
+  @@index([targetAuditLogId, status])
+}
+
+model RetentionRun {
+  id                    String    @id @default(uuid())
+  organizationId        String?
+  triggeredById         String?
+  mode                  String
+  dryRun                Boolean   @default(false)
+  status                String    @default("RUNNING")
+  batchSize             Int
+  retentionDays         Int
+  archiveRetentionDays  Int
+  batchesProcessed      Int       @default(0)
+  candidatesFound       Int       @default(0)
+  archivedCount         Int       @default(0)
+  purgedCount           Int       @default(0)
+  skippedDueToHoldCount Int       @default(0)
+  errorMessage          String?
+  startedAt             DateTime  @default(now())
+  completedAt           DateTime?
+
+  @@index([organizationId, startedAt])
+  @@index([status, startedAt])
 }
