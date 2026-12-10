@@ -220,12 +220,17 @@ export async function getProjectById(projectId, { signal } = {}) {
 
 export function getTaskStats(tasks, now = new Date()) {
   const safeTasks = Array.isArray(tasks) ? tasks : [];
-  const statusCounts = Object.fromEntries(TASK_STATUSES.map(({ id }) => [id, 0]));
+  const statusCounts = Object.fromEntries(API_TASK_STATUS_OPTIONS.map(({ value }) => [
+    value.toLowerCase().replace(/_/g, '-'),
+    0
+  ]));
 
   let overdue = 0;
   for (const task of safeTasks) {
-    const status = TASK_STATUSES.find(({ label }) => label === task.status);
-    if (status) statusCounts[status.id] += 1;
+    const apiStatus = task.apiStatus
+      || API_TASK_STATUS_OPTIONS.find(({ label }) => label === task.status)?.value;
+    const statusKey = apiStatus?.toLowerCase().replace(/_/g, '-');
+    if (statusKey && statusKey in statusCounts) statusCounts[statusKey] += 1;
     if (isTaskOverdue(task, now)) overdue += 1;
   }
 
@@ -261,19 +266,13 @@ export function getMilestoneStats(milestone, tasks) {
 
 export function getBoardColumns(tasks) {
   const safeTasks = Array.isArray(tasks) ? tasks : [];
-  const baseColumns = TASK_STATUSES.map(({ id, label }) => ({
-    id,
+  return API_TASK_STATUS_OPTIONS.map(({ value, label }) => ({
+    id: value,
     label,
-    tasks: safeTasks.filter((task) => task.status === label)
+    tasks: safeTasks.filter((task) => (
+      (task.apiStatus || API_TASK_STATUS_OPTIONS.find((option) => option.label === task.status)?.value) === value
+    ))
   }));
-  const extraColumns = EXTRA_TASK_STATUSES
-    .map(({ id, label }) => ({
-      id,
-      label,
-      tasks: safeTasks.filter((task) => task.status === label)
-    }))
-    .filter((column) => column.tasks.length > 0);
-  return [...baseColumns, ...extraColumns];
 }
 
 export async function createProjectTask(projectId, body) {
