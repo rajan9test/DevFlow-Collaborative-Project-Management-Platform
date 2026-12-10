@@ -47,7 +47,7 @@ export async function listProjectTasks(
     ...(statuses.length ? { status: { in: statuses } } : {}),
   };
   const taskQuery = sortBy === 'priority'
-    ? db.$queryRaw(Prisma.sql\`
+    ? db.$queryRaw(Prisma.sql`
         SELECT
           task."id",
           task."projectId",
@@ -72,7 +72,7 @@ export async function listProjectTasks(
         LEFT JOIN "User" AS assignee ON assignee."id" = task."assigneeId"
         WHERE task."projectId" = ${project.id}
           AND task."deletedAt" IS NULL
-          ${statuses.length ? Prisma.sql\`AND task."status" IN (${Prisma.join(statuses)})\` : Prisma.empty}
+          ${statuses.length ? Prisma.sql`AND task."status" IN (${Prisma.join(statuses)})` : Prisma.empty}
         ORDER BY CASE task."priority"
           WHEN 'URGENT' THEN 0
           WHEN 'HIGH' THEN 1
@@ -83,7 +83,7 @@ export async function listProjectTasks(
         task."createdAt" ASC,
         task."id" ASC
         LIMIT ${take} OFFSET ${skip}
-      \`)
+      `)
     : db.task.findMany({
       where, skip, take,
       orderBy: [{ [sortBy]: sortOrder }, ...(sortBy === 'createdAt' ? [] : [{ createdAt: 'asc' }]), { id: 'asc' }],
