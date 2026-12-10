@@ -27,7 +27,7 @@ Legacy `/api` aliases remain mounted while clients migrate.
 
 ## Frontend
 
-`client/src/features/comments/TaskCommentsPanel.jsx` is a reusable API-backed panel. Embed it in a task detail view and pass `taskId`, `currentUserId`, and `canModerate` from the authenticated task context. It includes pagination, loading/empty/error states, create/edit/delete controls, and no LocalStorage demo source of truth.
+`client/src/features/comments/TaskCommentsPanel.jsx` is a reusable API-backed panel. The combined `client/src/features/tasks/TaskCollaborationPanel.jsx` composes this panel with attachments. Embed it in a task detail view and pass `taskId`, `currentUserId`, and `canModerate` from the authenticated task context. It includes pagination, loading/empty/error states, create/edit/delete controls, and no LocalStorage demo source of truth.
 
 ## Tests
 
