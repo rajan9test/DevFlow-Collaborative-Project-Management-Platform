@@ -26,6 +26,7 @@ model User {
   commentsAuthored    Comment[]            @relation("CommentAuthor")
   commentsDeleted     Comment[]            @relation("CommentDeleter")
   taskImportBatches   TaskImportBatch[]
+  attachmentsUploaded Attachment[]         @relation("AttachmentUploader")
 }
 
 model Organization {
@@ -38,6 +39,7 @@ model Organization {
   memberships Membership[]
   projects    Project[]
   auditLogs   AuditLog[]
+  attachments Attachment[]
 }
 
 model AuditLog {
@@ -96,6 +98,7 @@ model Task {
   assignee    User?     @relation("TaskAssignee", fields: [assigneeId], references: [id])
   deletedBy   User?     @relation("TaskDeleter", fields: [deletedById], references: [id], onDelete: SetNull)
   comments    Comment[]
+  attachments Attachment[]
 
   @@index([projectId, deletedAt])
   @@index([deletedAt])
@@ -118,6 +121,26 @@ model Comment {
   @@index([taskId, createdAt, id])
   @@index([authorId])
   @@index([deletedAt])
+}
+
+model Attachment {
+  id               String       @id @default(uuid())
+  organizationId   String
+  taskId           String
+  uploadedById     String
+  filename         String
+  originalFilename String
+  mimeType         String
+  size             Int
+  storageKey       String       @unique
+  createdAt        DateTime     @default(now())
+  organization     Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  task             Task         @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  uploadedBy       User         @relation("AttachmentUploader", fields: [uploadedById], references: [id], onDelete: Restrict)
+
+  @@index([organizationId])
+  @@index([taskId, createdAt])
+  @@index([uploadedById])
 }
 
 model TaskImportBatch {
