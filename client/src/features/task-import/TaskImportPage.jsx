@@ -1,5 +1,6 @@
 import { Link, useParams } from 'react-router-dom';
 import TaskImportWizard from './TaskImportWizard.jsx';
+import './task-import.css';
 
 export default function TaskImportPage() {
   const { projectId } = useParams();
