@@ -64,7 +64,7 @@ describe('ProjectBoard task movement', () => {
   });
 
   it('exposes only server-allowed status transitions as move buttons', () => {
-    render(<ProjectBoard project={sampleProject()} />);
+    render(<MemoryRouter><ProjectBoard project={sampleProject()} /></MemoryRouter>);
 
     expect(screen.getByRole('button', { name: 'Move to In progress' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Move to Blocked' })).toBeInTheDocument();
@@ -74,7 +74,7 @@ describe('ProjectBoard task movement', () => {
 
   it('rolls back an optimistic move when the API rejects the transition', async () => {
     updateTaskStatus.mockRejectedValueOnce(new Error('Transition rejected'));
-    render(<ProjectBoard project={sampleProject()} />);
+    render(<MemoryRouter><ProjectBoard project={sampleProject()} /></MemoryRouter>);
 
     fireEvent.click(screen.getByRole('button', { name: 'Move to In progress' }));
 
@@ -90,7 +90,7 @@ describe('ProjectBoard task movement', () => {
   });
 
   it('moves a task by dragging it to a valid column', async () => {
-    render(<ProjectBoard project={sampleProject()} />);
+    render(<MemoryRouter><ProjectBoard project={sampleProject()} /></MemoryRouter>);
 
     const taskCard = screen.getByRole('button', { name: 'Open task Build the board' }).closest('li');
     const dataTransfer = { effectAllowed: 'none' };
