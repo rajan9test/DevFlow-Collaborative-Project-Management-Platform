@@ -63,6 +63,17 @@ student.
 This repository contains the initial working foundation. Features are intentionally divided into
 GitHub issues for student implementation.
 
+## Request IDs and structured logging
+
+Every API response includes an `X-Request-ID` header. Valid incoming IDs are preserved; invalid or
+missing values are replaced with a generated UUID. Use the value to correlate client reports with
+server logs.
+
+Server logs are structured JSON and include request ID, method, path (without query parameters),
+status, and duration. Request bodies, authorization headers, cookies, and sensitive metadata are
+redacted. Production error responses include the request ID but do not expose internal 5xx messages
+or stack traces.
+
 ## Password reset API
 
 The password reset endpoints are mounted under `/api/v1/auth`. The legacy `/api/auth` paths
