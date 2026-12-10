@@ -22,9 +22,10 @@ export class ApiError extends Error {
   }
 }
 
-export function getStoredToken(storage = globalThis.localStorage) {
+export function getStoredToken(storage) {
   try {
-    return storage?.getItem('devflow_token') || null;
+    const tokenStorage = storage ?? globalThis.localStorage;
+    return tokenStorage?.getItem('devflow_token') || null;
   } catch {
     return null;
   }
