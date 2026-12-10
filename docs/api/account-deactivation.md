@@ -55,7 +55,7 @@ Errors use the shared error-handler contract: `{ "success": false, "message": st
 | 409    | already deactivated | A concurrent request deactivated the account first.                                                                                                                                                   |
 | 409    | concurrent update   | The transaction kept conflicting with concurrent changes (3 attempts). Nothing is changed; the client may retry.                                                                                      |
 
-Inside the service each error also carries a machine-readable `code` (`SOLE_OWNER`, `ALREADY_DEACTIVATED`, `CONCURRENT_UPDATE`, `USER_NOT_FOUND`). The `SOLE_OWNER` error also carries `details.organizations`. Like the other services, these stay server-side; the shared error handler sends only the message.
+Inside the service each error also carries a machine-readable `code` (`SOLE_OWNER`, `ALREADY_DEACTIVATED`, `CONCURRENT_UPDATE`, `USER_NOT_FOUND`). The `SOLE_OWNER` error also carries `details.organizations`. The shared error handler includes these trusted fields in the response (and includes a redacted `stack` outside production), consistent with `sendError`.
 
 Example `409`:
 
@@ -63,7 +63,9 @@ Example `409`:
 {
   "success": false,
   "message": "Transfer ownership of these organizations before deactivating your account: Demo Org",
-  "requestId": "3f1c2a9e-…"
+  "code": "SOLE_OWNER",
+  "requestId": "3f1c2a9e-…",
+  "details": { "organizations": [{ "id": "…", "name": "Demo Org" }] }
 }
 ```
 
