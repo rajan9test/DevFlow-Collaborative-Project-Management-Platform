@@ -12,7 +12,11 @@ function validationError(message, statusCode = 400) {
 
 export function assertSafeOriginalFilename(filename) {
   if (typeof filename !== 'string' || !filename.trim()) throw validationError('A filename is required.');
-  if (filename.length > 255 || /[\u0000-\u001f\u007f]/.test(filename) || filename.includes('/') || filename.includes('\\') || filename.includes('..')) {
+  const hasControlCharacter = [...filename].some((character) => {
+    const code = character.charCodeAt(0);
+    return code <= 0x1f || code === 0x7f;
+  });
+  if (filename.length > 255 || hasControlCharacter || filename.includes('/') || filename.includes('\\') || filename.includes('..')) {
     throw validationError('The filename contains unsupported characters.');
   }
 }
