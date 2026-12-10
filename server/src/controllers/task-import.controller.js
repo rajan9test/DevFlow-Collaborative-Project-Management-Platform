@@ -37,9 +37,11 @@ export function createTaskImportController({ db = prisma } = {}) {
           idempotencyKey,
         });
 
-        res.status(201).json({
+        res.status(data.idempotentReplay ? 200 : 201).json({
           success: true,
-          message: `${data.imported} task(s) imported`,
+          message: data.idempotentReplay
+            ? `This import was already completed (${data.imported} task(s)).`
+            : `${data.imported} task(s) imported`,
           data,
         });
       } catch (error) {
