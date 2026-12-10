@@ -23,7 +23,8 @@ const importBodySchema = z.object({
 
 const commitBodySchema = importBodySchema.extend({
   confirm: z.boolean().optional(),
-});
+  idempotencyKey: z.string().uuid(),
+}).strict();
 
 const router = Router();
 
