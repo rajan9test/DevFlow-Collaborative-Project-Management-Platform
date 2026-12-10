@@ -71,6 +71,26 @@ describe('application routes', () => {
     expect(await screen.findByRole('heading', { name: 'Task Activity' })).toBeInTheDocument();
   });
 
+  it('registers the API documentation route and renders modules from the API', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response({
+      success: true,
+      data: {
+        name: 'DevFlow API',
+        version: '1.0.0',
+        basePath: '/api',
+        modules: [
+          { name: 'Users', paths: ['/api/v1/users'], description: 'User lifecycle operations.' }
+        ],
+        conventions: { authentication: 'Protected routes require a Bearer JWT.' }
+      }
+    })));
+
+    renderApp('/api-docs');
+    expect(await screen.findByRole('heading', { name: /Explore the DevFlow API/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Users' })).toBeInTheDocument();
+    expect(screen.getByText('/api/v1/users')).toBeInTheDocument();
+  });
+
   it('keeps the existing homepage fallback for unknown routes', () => {
     renderApp('/unmatched-route');
     expect(screen.getByRole('heading', { name: /Good work happens/i })).toBeInTheDocument();
