@@ -83,18 +83,35 @@ function createDb() {
       },
     },
     task: {
-      async findMany({ where, skip = 0, take = 20 }) {
+      async findMany({ where, skip = 0, take = 20, orderBy = [] }) {
         if (db.failTaskReads) throw new Error('Task database unavailable');
         const project = projects.get(where.projectId);
         const userId = where.project.organization.memberships.some.userId;
         if (!project || !memberships.has(`${userId}:${project.organization.id}`)) return [];
-        return taskRecords
-          .filter((task) => task.projectId === where.projectId && task.deletedAt === null)
-          .slice(skip, skip + take);
+        const rows = taskRecords.filter((task) =>
+          task.projectId === where.projectId && task.deletedAt === null &&
+          (!where.status || where.status.in.includes(task.status))
+        );
+        rows.sort((left, right) => {
+          for (const order of orderBy) {
+            const [[field, direction]] = Object.entries(order);
+            const a = left[field] instanceof Date ? left[field].getTime() : left[field];
+            const b = right[field] instanceof Date ? right[field].getTime() : right[field];
+            if (a === b) continue;
+            if (a === null || a === undefined) return direction === 'asc' ? -1 : 1;
+            if (b === null || b === undefined) return direction === 'asc' ? 1 : -1;
+            return (a < b ? -1 : 1) * (direction === 'asc' ? 1 : -1);
+          }
+          return 0;
+        });
+        return rows.slice(skip, skip + take);
       },
       async count({ where }) {
         if (db.failTaskReads) throw new Error('Task database unavailable');
-        return taskRecords.filter((task) => task.projectId === where.projectId && task.deletedAt === null).length;
+        return taskRecords.filter((task) =>
+          task.projectId === where.projectId && task.deletedAt === null &&
+          (!where.status || where.status.in.includes(task.status))
+        ).length;
       },
     },
   };
@@ -201,4 +218,56 @@ test('project and task API failures remain server errors', async () => {
   const tasksResponse = await fetch(`${baseUrl}/${ids.project}/tasks`, { headers });
   db.failTaskReads = false;
   assert.equal(tasksResponse.status, 500);
+});
+
+
+test('project task listing supports validated status filters and sorting', async () => {
+  const headers = { Authorization: authorization(ids.memberA) };
+  const filteredResponse = await fetch(
+    `${baseUrl}/${ids.project}/tasks?status=TODO&sortBy=title&sortOrder=desc&page=1&limit=10`,
+    { headers },
+  );
+  const filteredBody = await filteredResponse.json();
+
+  assert.equal(filteredResponse.status, 200);
+  assert.equal(filteredBody.success, true);
+  assert.deepEqual(filteredBody.data.items.map(({ id }) => id), [ids.task]);
+  assert.equal(filteredBody.data.pagination.total, 1);
+});
+
+test('project task listing rejects invalid status and sort filters', async () => {
+  const headers = { Authorization: authorization(ids.memberA) };
+  for (const query of ['status=TODO,,DONE', 'status=NOT_A_STATUS', 'sortBy=passwordHash', 'sortOrder=sideways']) {
+    const response = await fetch(`${baseUrl}/${ids.project}/tasks?${query}`, { headers });
+    const body = await response.json();
+    assert.equal(response.status, 400, query);
+    assert.equal(body.success, false);
+  }
+});
+
+test('task listing service scopes filters to authorized project and uses stable allowlisted ordering', async () => {
+  const calls = {};
+  const fakeDb = {
+    project: { findFirst: async () => ({ id: ids.project }) },
+    task: {
+      findMany: async (args) => { calls.findMany = args; return []; },
+      count: async (args) => { calls.count = args; return 0; },
+    },
+  };
+
+  const result = await listProjectTasks({
+    projectId: ids.project,
+    userId: ids.memberA,
+    skip: 0,
+    take: 25,
+    statuses: ['TODO', 'DONE'],
+    sortBy: 'title',
+    sortOrder: 'desc',
+  }, fakeDb);
+
+  assert.deepEqual(result, { items: [], total: 0 });
+  assert.deepEqual(calls.findMany.where.status, { in: ['TODO', 'DONE'] });
+  assert.deepEqual(calls.count.where, calls.findMany.where);
+  assert.deepEqual(calls.findMany.orderBy, [{ title: 'desc' }, { id: 'asc' }]);
+  assert.equal(calls.findMany.where.projectId, ids.project);
 });
