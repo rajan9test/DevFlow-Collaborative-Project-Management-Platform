@@ -3,6 +3,7 @@ import { Link, Route, Routes } from 'react-router-dom';
 import TaskActivityPage from './features/activity/TaskActivityPage.jsx';
 import TaskImportPage from './features/task-import/TaskImportPage.jsx';
 import ApiDocsPage from './pages/ApiDocsPage.jsx';
+import ProjectsPage from './pages/ProjectsPage.jsx';
 import ErrorBoundary from './components/ErrorBoundary.jsx';
 import ThemeToggle from './components/ThemeToggle.jsx';
 import ProjectBoardPage from './pages/ProjectBoardPage.jsx';
@@ -102,6 +103,7 @@ function Home() {
             <Link to="/import">Import tasks</Link>
             <Link to="/api-docs">API docs</Link>
             <Link to="/onboarding">Get started</Link>
+            <Link to="/projects">Projects</Link>
             {signedIn ? (
               <>
                 <Link to="/organizations/new">Workspaces</Link>
@@ -167,6 +169,7 @@ export default function App() {
       <Route path="/onboarding" element={<ErrorBoundary><OnboardingPage /></ErrorBoundary>} />
       <Route path="/organizations/new" element={<ErrorBoundary><OrganizationPage /></ErrorBoundary>} />
       <Route path="/projects/new" element={<ErrorBoundary><ProjectPage /></ErrorBoundary>} />
+      <Route path="/projects" element={<ErrorBoundary><ProjectsPage /></ErrorBoundary>} />
       <Route path="/team/invite" element={<ErrorBoundary><InvitePage /></ErrorBoundary>} />
       <Route path="/invitations/accept" element={<ErrorBoundary><InvitationAcceptPage /></ErrorBoundary>} />
       <Route path="/import" element={<ErrorBoundary><TaskImportPage /></ErrorBoundary>} />
