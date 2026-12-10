@@ -7,6 +7,7 @@ import { requestIdMiddleware } from './middleware/request-id.js';
 import { createRequestLogger } from './middleware/request-logger.js';
 import passwordResetRoutes from './routes/password-reset.routes.js';
 import registrationRoutes from './routes/registration.routes.js';
+import mentionRoutes from './routes/mention.routes.js';
 import taskRoutes from './routes/task.routes.js';
 import { notFound } from './middleware/not-found.js';
 import { errorHandler } from './middleware/error-handler.js';
@@ -49,10 +50,12 @@ app.get('/', (_req, res) => res.json({ success: true, message: 'Welcome to DevFl
 app.use('/api/v1/health', healthRoutes);
 app.use('/api/v1/auth', passwordResetRoutes);
 app.use('/api/v1/auth', registrationRoutes);
+app.use('/api/v1/organizations', mentionRoutes);
 app.use('/api/v1/tasks', taskRoutes);
 app.use('/api/v1/projects/:projectId/tasks', taskRoutes);
 app.use('/api/auth', passwordResetRoutes);
 app.use('/api/auth', registrationRoutes);
+app.use('/api/organizations', mentionRoutes);
 // Legacy aliases remain available while clients migrate to /api/v1.
 app.use('/api/tasks', taskRoutes);
 app.use('/api/projects/:projectId/tasks', taskRoutes);
