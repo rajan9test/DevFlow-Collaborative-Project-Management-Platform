@@ -1,8 +1,15 @@
 -- Extend the existing AuditLog table from the canonical baseline; do not recreate it.
 ALTER TABLE "AuditLog"
+  DROP CONSTRAINT IF EXISTS "AuditLog_organizationId_fkey",
+  DROP CONSTRAINT IF EXISTS "AuditLog_actorId_fkey",
   ALTER COLUMN "actorId" DROP NOT NULL,
   ADD COLUMN "entityType" TEXT NOT NULL DEFAULT 'UNKNOWN',
   ADD COLUMN "entityId" TEXT;
+
+ALTER TABLE "AuditLog"
+  ADD CONSTRAINT "AuditLog_actorId_fkey"
+  FOREIGN KEY ("actorId") REFERENCES "User"("id")
+  ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- CreateTable
 CREATE TABLE "ArchivedAuditLog" (
