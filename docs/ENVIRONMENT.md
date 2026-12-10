@@ -56,3 +56,14 @@ Before deploying with `NODE_ENV=production`:
 - [ ] `JWT_SECRET` is freshly generated with at least 32 random characters (not the `server/.env.example` placeholder).
 - [ ] `PORT` and `JWT_EXPIRES_IN` are configured for your deployment environment.
 - [ ] `.env` files are stored in the deployment platform's secret manager and never committed to git.
+
+
+## Audit retention settings
+
+- `AUDIT_RETENTION_DAYS`: age in days before active audit records are eligible for archival (default 90).
+- `AUDIT_ARCHIVE_RETENTION_DAYS`: age in days before archived records are eligible for purge (default 365).
+- `AUDIT_RETENTION_BATCH_SIZE`: maximum records per transaction batch (default 100; max 1000).
+- `AUDIT_RETENTION_MAX_BATCHES_PER_RUN`: maximum bounded batches per run (default 100; max 10000).
+- `AUDIT_RETENTION_DRY_RUN`: default dry-run mode (`true` or `false`).
+
+See [RETENTION_POLICY.md](RETENTION_POLICY.md) for legal-hold and operational requirements.
