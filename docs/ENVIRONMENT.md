@@ -8,10 +8,11 @@ DevFlow validates all server environment variables at startup in [`server/src/co
    ```bash
    cp server/.env.example server/.env
    ```
-2. Start the local PostgreSQL container defined in [`docker-compose.yml`](../docker-compose.yml):
+2. Start the local PostgreSQL container defined in [`docker-compose.yml`](../docker-compose.yml) (or run the full stack with `docker compose up --build -d`):
    ```bash
-   docker compose up -d
+   docker compose up -d postgres
    ```
+   When running the `server` service inside Docker Compose, `server/.env` supplies `NODE_ENV`, `CLIENT_URL`, `JWT_SECRET`, and `JWT_EXPIRES_IN`, while `docker-compose.yml` sets `PORT=5000` and defaults `DATABASE_URL` to the internal `postgres` service hostname (`postgres:5432`). Compose-level overrides (`POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_PORT`, `SERVER_PORT`, `CLIENT_PORT`, `DATABASE_URL`) can be provided via your shell environment or a root `.env` file.
 3. Generate a strong `JWT_SECRET` (recommended locally, mandatory in production):
    ```bash
    node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"

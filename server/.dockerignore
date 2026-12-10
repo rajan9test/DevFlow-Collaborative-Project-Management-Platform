@@ -1,0 +1,13 @@
+node_modules
+coverage
+tests
+.git
+.gitignore
+.env
+.env.*
+*.log
+.DS_Store
+.vscode
+.idea
+Dockerfile
+.dockerignore
