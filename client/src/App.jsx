@@ -1,8 +1,16 @@
+import ThemeToggle from './COMPONENTS/ThemeToggle';
 import { Link, Route, Routes } from 'react-router-dom';
 
 function Home() {
   return <main className="shell">
-    <nav className="nav"><Link className="brand" to="/">◈ DevFlow</Link><span className="nav-note">Team workspace</span></nav>
+    <nav className="nav">
+  <Link className="brand" to="/">◈ DevFlow</Link>
+
+  <div className="nav-actions">
+    <span className="nav-note">Team workspace</span>
+    <ThemeToggle />
+  </div>
+</nav>
     <section className="hero">
       <p className="eyebrow">COLLABORATE · PLAN · DELIVER</p>
       <h1>Make teamwork<br /><span>flow naturally.</span></h1>
