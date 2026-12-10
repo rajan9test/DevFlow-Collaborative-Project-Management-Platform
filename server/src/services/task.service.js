@@ -1,3 +1,4 @@
+import { Prisma } from '@prisma/client';
 import { prisma as defaultPrisma } from '../config/database.js';
 import { projectAccessWhere } from './project.service.js';
 import { createHttpError } from '../utils/http-error.js';
@@ -45,8 +46,45 @@ export async function listProjectTasks(
     project: { organization: { memberships: { some: { userId } } } },
     ...(statuses.length ? { status: { in: statuses } } : {}),
   };
-  const [items, total] = await Promise.all([
-    db.task.findMany({
+  const taskQuery = sortBy === 'priority'
+    ? db.$queryRaw(Prisma.sql\`
+        SELECT
+          task."id",
+          task."projectId",
+          task."title",
+          task."description",
+          task."status",
+          task."priority",
+          task."dueDate",
+          task."creatorId",
+          task."assigneeId",
+          task."createdAt",
+          task."updatedAt",
+          CASE
+            WHEN assignee."id" IS NULL THEN NULL
+            ELSE jsonb_build_object('id', assignee."id", 'name', assignee."name")
+          END AS "assignee"
+        FROM "Task" AS task
+        INNER JOIN "Project" AS project ON project."id" = task."projectId"
+        INNER JOIN "Membership" AS membership
+          ON membership."organizationId" = project."organizationId"
+          AND membership."userId" = ${userId}
+        LEFT JOIN "User" AS assignee ON assignee."id" = task."assigneeId"
+        WHERE task."projectId" = ${project.id}
+          AND task."deletedAt" IS NULL
+          ${statuses.length ? Prisma.sql\`AND task."status" IN (${Prisma.join(statuses)})\` : Prisma.empty}
+        ORDER BY CASE task."priority"
+          WHEN 'URGENT' THEN 0
+          WHEN 'HIGH' THEN 1
+          WHEN 'MEDIUM' THEN 2
+          WHEN 'LOW' THEN 3
+          ELSE 4
+        END ${sortOrder === 'desc' ? Prisma.raw('DESC') : Prisma.raw('ASC')},
+        task."createdAt" ASC,
+        task."id" ASC
+        LIMIT ${take} OFFSET ${skip}
+      \`)
+    : db.task.findMany({
       where, skip, take,
       orderBy: [{ [sortBy]: sortOrder }, ...(sortBy === 'createdAt' ? [] : [{ createdAt: 'asc' }]), { id: 'asc' }],
       select: {
@@ -54,9 +92,8 @@ export async function listProjectTasks(
         status: true, priority: true, dueDate: true, creatorId: true, assigneeId: true,
         assignee: { select: { id: true, name: true } },
       },
-    }),
-    db.task.count({ where }),
-  ]);
+    });
+  const [items, total] = await Promise.all([taskQuery, db.task.count({ where })]);
   return { items, total };
 }
 
