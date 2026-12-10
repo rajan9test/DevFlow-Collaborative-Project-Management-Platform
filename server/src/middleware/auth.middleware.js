@@ -45,7 +45,7 @@ export function verifyAccessToken(token, secret, nowSeconds = Math.floor(Date.no
   }
 
   const expected = createHmac('sha256', secret)
-    .update(`${parts[0]}.${parts[1]}`)
+    .update(\`\${parts[0]}.\${parts[1]}\`)
     .digest();
   const actual = Buffer.from(parts[2], 'base64url');
   if (actual.length !== expected.length || !timingSafeEqual(actual, expected)) {
@@ -59,7 +59,7 @@ export function createAuthenticateToken({ secret = process.env.JWT_SECRET } = {}
   return function authenticateToken(req, res, next) {
     const authorization = req.headers?.authorization;
     const match = typeof authorization === 'string'
-      ? authorization.match(/^Bearer\\s+(\\S+)$/i)
+      ? authorization.match(/^Bearer\s+(\S+)$/i)
       : null;
 
     if (!match) return unauthorized(res);
