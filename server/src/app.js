@@ -14,6 +14,7 @@ import commentRoutes from './routes/comment.routes.js';
 import taskImportRoutes from './routes/task-import.routes.js';
 import attachmentRoutes from './routes/attachment.routes.js';
 import { createNotificationsRouter } from './routes/notifications.routes.js';
+import timeEntryRoutes from './routes/time-entry.routes.js';
 import { prisma } from './config/database.js';
 import { notFound } from './middleware/not-found.js';
 import { errorHandler } from './middleware/error-handler.js';
@@ -60,6 +61,7 @@ app.get('/', (_req, res) => sendSuccess(res, {
 app.use('/api/v1/health', healthRoutes);
 app.use('/api/v1/auth', passwordResetRoutes);
 app.use('/api/v1/auth', registrationRoutes);
+app.use('/api/v1/organizations/:organizationId', timeEntryRoutes);
 app.use('/api/v1/organizations', organizationSettingsRoutes);
 app.use('/api/v1/organizations', mentionRoutes);
 app.use('/api/v1/tasks', taskRoutes);
