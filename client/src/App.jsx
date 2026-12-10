@@ -3,6 +3,7 @@ import { Link, Route, Routes } from 'react-router-dom';
 import TaskActivityPage from './features/activity/TaskActivityPage.jsx';
 import TaskImportPage from './features/task-import/TaskImportPage.jsx';
 import ApiDocsPage from './pages/ApiDocsPage.jsx';
+import AnalyticsDashboard from './pages/AnalyticsDashboard.jsx';
 import ErrorBoundary from './components/ErrorBoundary.jsx';
 import ThemeToggle from './components/ThemeToggle.jsx';
 import ProjectBoardPage from './pages/ProjectBoardPage.jsx';
@@ -175,6 +176,7 @@ export default function App() {
       <Route path="/projects/:projectId/board" element={<ErrorBoundary><ProjectBoardPage /></ErrorBoundary>} />
       <Route path="/projects/:projectId/tasks/:taskId/activity" element={<ErrorBoundary><TaskActivityPage /></ErrorBoundary>} />
       <Route path="/api-docs" element={<ErrorBoundary><ApiDocsPage /></ErrorBoundary>} />
+      <Route path="/analytics" element={<ErrorBoundary><AnalyticsDashboard /></ErrorBoundary>} />
       <Route path="*" element={<ErrorBoundary><Home /></ErrorBoundary>} />
     </Routes>
     </>
