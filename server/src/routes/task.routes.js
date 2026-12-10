@@ -2,7 +2,6 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { requireAuth } from '../middleware/require-auth.js';
 import { validateRequest } from '../middleware/validate-request.js';
-import { createDeleteTaskController } from '../controllers/task.controller.js';
 import { sendError } from '../utils/api-response.js';
 import {
   createDeleteTaskController,
@@ -45,7 +44,6 @@ function validateOrganizationHeader(req, res, next) {
  * Project task reads are enabled only when a projectId route param is present.
  * Existing task status, assignment, delete and comment endpoints remain intact.
  */
-export function createTaskRouter(service, { auth = requireAuth } = {}) {
 export function createTaskRouter(optionsOrService = {}, options = {}) {
   const isCustomOptions = optionsOrService &&
     (typeof optionsOrService.requireAuth === 'function' ||
@@ -79,9 +77,6 @@ export function createTaskRouter(optionsOrService = {}, options = {}) {
   const commentController = createCommentController(commentService);
   const statusBodySchema = z.object({ status: z.enum(TASK_STATUSES) }).strict();
 
-  router.delete(
-    '/:taskId',
-    auth,
   router.get(
     '/',
     (req, _res, next) => (req.params.projectId ? next() : next('route')),
