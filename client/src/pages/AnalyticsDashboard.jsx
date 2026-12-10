@@ -44,6 +44,7 @@ export default function AnalyticsDashboard() {
   const [loadingOrganizations, setLoadingOrganizations] = useState(true);
   const [loadingSummary, setLoadingSummary] = useState(false);
   const [error, setError] = useState('');
+  const [retryCount, setRetryCount] = useState(0);
 
   useEffect(() => {
     if (!getStoredToken()) {
@@ -67,7 +68,7 @@ export default function AnalyticsDashboard() {
       })
       .finally(() => { if (active) setLoadingOrganizations(false); });
     return () => { active = false; };
-  }, [navigate]);
+  }, [navigate, retryCount]);
 
   useEffect(() => {
     if (!organizationId) { setSummary(null); return undefined; }
@@ -88,7 +89,7 @@ export default function AnalyticsDashboard() {
       })
       .finally(() => { if (active) setLoadingSummary(false); });
     return () => { active = false; controller.abort(); };
-  }, [organizationId, navigate]);
+  }, [organizationId, navigate, retryCount]);
 
   const metrics = summary?.metrics;
   return (
@@ -108,7 +109,7 @@ export default function AnalyticsDashboard() {
       {!loadingOrganizations && organizations.length === 0 && !error && (
         <section className="analytics-state"><h2>No organization yet</h2><p>Create or join an organization to see analytics.</p><Link className="button button-primary" to="/organizations/new">Set up a workspace</Link></section>
       )}
-      {error && <section className="analytics-state" role="alert"><h2>Analytics unavailable</h2><p>{error}</p><button type="button" className="button button-primary" onClick={() => setOrganizationId((id) => id)}>Retry</button></section>}
+      {error && <section className="analytics-state" role="alert"><h2>Analytics unavailable</h2><p>{error}</p><button type="button" className="button button-primary" onClick={() => setRetryCount((count) => count + 1)}>Retry</button></section>}
       {loadingSummary && <p role="status">Loading workspace analytics…</p>}
       {!loadingSummary && summary && metrics && (
         <>
