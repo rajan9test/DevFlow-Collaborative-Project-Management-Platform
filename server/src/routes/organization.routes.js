@@ -7,7 +7,7 @@ import {
   listOrganizationMembersController,
   removeOrganizationMemberController,
 } from '../controllers/organization.controller.js';
-import { createUpdateMemberRole, updateMemberRole } from '../controllers/membership.controller.js';
+import { updateMemberRole } from '../controllers/membership.controller.js';
 import { requireAuth } from '../middleware/require-auth.js';
 import { validateRequest } from '../middleware/validate-request.js';
 import {
