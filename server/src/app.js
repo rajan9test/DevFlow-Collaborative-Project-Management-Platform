@@ -13,7 +13,6 @@ import taskRoutes from './routes/task.routes.js';
 import commentRoutes from './routes/comment.routes.js';
 import taskImportRoutes from './routes/task-import.routes.js';
 import attachmentRoutes from './routes/attachment.routes.js';
-=======
 import { createNotificationsRouter } from './routes/notifications.routes.js';
 import { prisma } from './config/database.js';
 import { notFound } from './middleware/not-found.js';

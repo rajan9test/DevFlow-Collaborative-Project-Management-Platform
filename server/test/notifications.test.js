@@ -179,17 +179,22 @@ test('counts unread notifications only in member organizations', async () => {
   assert.equal(body.data.count, 1);
 });
 
-test('marks owned notifications read but hides other users and tenant notifications', async () => {
+test('marks owned notifications read idempotently and hides other users notifications', async () => {
   const first = await request(`/${firstNotificationId}/read`, { method: 'PATCH' });
   const firstBody = await first.json();
   const repeated = await request(`/${firstNotificationId}/read`, { method: 'PATCH' });
   const foreign = await request(`/${foreignNotificationId}/read`, { method: 'PATCH' });
-  const nonMember = await request(`/${nonMemberNotificationId}/read`, { method: 'PATCH' });
 
   assert.equal(first.status, 200);
   assert.equal(firstBody.data.id, firstNotificationId);
   assert.equal((await repeated.json()).data.readAt, firstBody.data.readAt);
   assert.equal(foreign.status, 404);
+  assert.equal(notifications.find(notification => notification.id === foreignNotificationId).readAt, null);
+});
+
+test('does not mark another tenant notification read without organization membership', async () => {
+  const nonMember = await request(`/${nonMemberNotificationId}/read`, { method: 'PATCH' });
+
   assert.equal(nonMember.status, 404);
   assert.equal(notifications.find(notification => notification.id === nonMemberNotificationId).readAt, null);
 });

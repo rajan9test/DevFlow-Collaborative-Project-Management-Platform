@@ -13,12 +13,12 @@ The APIs must not expose another user's notifications or notifications from an o
 ## What changed
 
 - Added a `Notification` Prisma model with recipient, organization, type, title, optional message, read timestamp, and creation timestamp.
-- Added PostgreSQL migrations for the existing base schema and the new notification table, including foreign keys and indexes.
-- Added JWT authentication for the notification routes. Tokens must use HS256, have the user ID in `sub`, have a valid signature using `JWT_SECRET`, and have a future `exp`.
+- Added only an additive PostgreSQL migration for the notification table, foreign keys, and indexes after the canonical `0_init` baseline.
+- Reused the shared database-backed `requireAuth` middleware. It verifies HS256 tokens, reloads the user, and rejects missing or deactivated accounts.
 - Added tests for pagination, authentication, unread counts, marking notifications read, and unauthorized access.
 - Documented the API in the [README](./README.md#notifications-api).
 
-The implementation is in [notifications.routes.js](./server/src/routes/notifications.routes.js), [authenticate.js](./server/src/middleware/authenticate.js), and [schema.prisma](./server/prisma/schema.prisma).
+The implementation is in [notifications.routes.js](./server/src/routes/notifications.routes.js), [require-auth.js](./server/src/middleware/require-auth.js), and [schema.prisma](./server/prisma/schema.prisma).
 
 ## API behavior
 
@@ -31,7 +31,7 @@ Authorization: Bearer <JWT>
 ### List notifications
 
 ```http
-GET /api/notifications?page=1&limit=20
+GET /api/v1/notifications?page=1&limit=20
 ```
 
 `page` starts at 1. `limit` defaults to 20 and must be between 1 and 100. The response includes the notification records and pagination metadata: `page`, `limit`, `total`, and `totalPages`. Results are ordered newest first.
@@ -39,7 +39,7 @@ GET /api/notifications?page=1&limit=20
 ### Count unread notifications
 
 ```http
-GET /api/notifications/unread-count
+GET /api/v1/notifications/unread-count
 ```
 
 Returns a `count` for the authenticated user's unread notifications.
@@ -47,10 +47,12 @@ Returns a `count` for the authenticated user's unread notifications.
 ### Mark a notification as read
 
 ```http
-PATCH /api/notifications/:id/read
+PATCH /api/v1/notifications/:id/read
 ```
 
 Marks the selected notification as read. Repeating the request succeeds without changing an existing read timestamp.
+
+The legacy `/api/notifications` routes remain available as aliases.
 
 ## Authorization and edge cases
 
@@ -67,8 +69,8 @@ Marks the selected notification as read. Repeating the request succeeds without 
 Configure `server/.env` with a reachable PostgreSQL `DATABASE_URL` and a strong `JWT_SECRET`, then run:
 
 ```powershell
-npm run db:generate
-npm run db:migrate
+npm run db:generate -w server
+npx prisma migrate deploy --schema server/prisma/schema.prisma
 npm test -w server
 ```
 
