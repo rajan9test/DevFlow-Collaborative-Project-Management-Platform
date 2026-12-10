@@ -39,4 +39,4 @@ The local uploads directory is ignored by Git. Production deployments should mou
 
 ## Frontend
 
-`client/src/features/attachments/TaskAttachments.jsx` is a reusable task detail panel. It supports upload, list, authenticated download, and permission-aware delete actions. Embed it in the task detail view and pass the task ID. The server remains authoritative for file validation and permissions.
+`client/src/features/attachments/TaskAttachments.jsx` is a reusable task detail panel. It supports upload, list, authenticated download, and permission-aware delete actions. The combined `client/src/features/tasks/TaskCollaborationPanel.jsx` composes this panel with comments. Embed it in the task detail view and pass the task ID. The server remains authoritative for file validation and permissions.
