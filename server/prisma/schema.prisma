@@ -19,6 +19,7 @@ model User {
   memberships        Membership[]
   tasksCreated       Task[]              @relation("TaskCreator")
   tasksAssigned      Task[]              @relation("TaskAssignee")
+  tasksDeleted       Task[]              @relation("TaskDeleter")
   passwordResetTokens PasswordResetToken[]
 }
 
@@ -64,11 +65,17 @@ model Task {
   dueDate     DateTime?
   creatorId   String
   assigneeId  String?
+  deletedAt   DateTime?
+  deletedById String?
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
   project     Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
   creator     User      @relation("TaskCreator", fields: [creatorId], references: [id])
   assignee    User?     @relation("TaskAssignee", fields: [assigneeId], references: [id])
+  deletedBy   User?     @relation("TaskDeleter", fields: [deletedById], references: [id], onDelete: SetNull)
+
+  @@index([projectId, deletedAt])
+  @@index([deletedAt])
 }
 
 model PasswordResetToken {
