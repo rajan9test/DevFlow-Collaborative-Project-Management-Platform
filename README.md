@@ -6,7 +6,7 @@ A student-built project management SaaS using **React + Node.js + Express + Post
 
 - `client/`: React + Vite frontend
 - `server/`: Express API using MVC-style modules
-- `docs/`: architecture, setup, environment configuration, pagination, and contribution guides
+- `docs/`: architecture, setup, [environment configuration](docs/ENVIRONMENT.md), [pagination](docs/PAGINATION.md), [keyboard shortcuts](docs/keyboard-shortcuts.md), and contribution guides
 - `docker-compose.yml`: local PostgreSQL
 
 ## Prerequisites

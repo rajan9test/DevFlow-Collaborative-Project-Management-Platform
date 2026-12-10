@@ -1,1 +1,27 @@
 :root{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#e5e7eb;background:#0b1020;font-synthesis:none;text-rendering:optimizeLegibility}*{box-sizing:border-box}body{margin:0;min-width:320px;background:radial-gradient(ellipse at 50% 0%,#1e3154 0%,#0b1020 55%)}a{color:inherit;text-decoration:none}.shell{max-width:1120px;margin:auto;padding:28px 28px 24px}.nav{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #26334c;padding:8px 0 22px}.brand{font-weight:800;font-size:21px;letter-spacing:-.7px}.nav-note{color:#94a3b8;font-size:13px}.hero{padding:105px 0 85px;max-width:760px}.eyebrow{color:#67e8f9;font-size:12px;font-weight:800;letter-spacing:2px}.hero h1{font-size:clamp(48px,8vw,82px);line-height:1.02;letter-spacing:-5px;margin:20px 0}.hero h1 span{color:#8bafff}.intro{max-width:570px;color:#aab6ca;font-size:18px;line-height:1.7}.actions{display:flex;gap:14px;flex-wrap:wrap;margin-top:30px}.primary,.secondary{padding:13px 18px;border-radius:9px;font-weight:700;font-size:14px}.primary{background:#7397ff;color:#091126}.secondary{border:1px solid #40506d;color:#dbeafe}.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}.cards article{border:1px solid #263650;background:#111a2d;padding:24px;border-radius:14px}.cards b{color:#67e8f9;font-size:11px;letter-spacing:1px}.cards h2{font-size:19px;margin:20px 0 8px}.cards p,footer{color:#94a3b8;line-height:1.6}footer{padding:50px 0 10px;font-size:12px}@media(max-width:700px){.shell{padding:20px}.hero{padding:75px 0}.hero h1{letter-spacing:-3px}.cards{grid-template-columns:1fr}.intro{font-size:16px}}
+.nav-tools{display:flex;align-items:center;gap:18px}
+.shortcut-key-part{display:flex;align-items:center;gap:6px}
+.shortcut-help-button,.shortcut-close{font:inherit;color:#dbeafe;background:#16233b;border:1px solid #40506d;border-radius:8px;cursor:pointer}
+.shortcut-help-button{padding:9px 12px;font-size:13px}
+.shortcut-help-button:hover,.shortcut-close:hover{background:#243554}
+.shortcut-help-button:focus-visible,.shortcut-close:focus-visible,.shortcut-search:focus-visible,.shortcut-toggle input:focus-visible{outline:3px solid #67e8f9;outline-offset:3px}
+.shortcut-backdrop{position:fixed;inset:0;z-index:10;display:grid;place-items:start center;padding:min(14vh,120px) 20px 24px;background:rgba(3,8,20,.76);backdrop-filter:blur(5px);overflow-y:auto}
+.shortcut-dialog{width:min(100%,580px);max-height:calc(100vh - 48px);overflow:auto;padding:24px;border:1px solid #354866;border-radius:16px;background:#111a2d;box-shadow:0 24px 80px rgba(0,0,0,.45);color:#e5e7eb}
+.shortcut-dialog-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:20px}
+.shortcut-dialog-header .eyebrow{margin:0 0 8px}
+.shortcut-dialog-header h2{margin:0;font-size:24px;letter-spacing:-.5px}
+.shortcut-close{width:36px;height:36px;font-size:25px;line-height:1}
+.shortcut-search-label{display:block;margin-bottom:8px;color:#cbd5e1;font-size:13px;font-weight:700}
+.shortcut-search{width:100%;padding:12px 14px;border:1px solid #40506d;border-radius:9px;background:#0b1020;color:#f8fafc;font:inherit}
+.shortcut-results{margin:14px 0}
+.shortcut-row{display:flex;justify-content:space-between;align-items:center;gap:20px;padding:15px 2px;border-bottom:1px solid #263650}
+.shortcut-row h3{margin:0 0 5px;font-size:15px}
+.shortcut-row p,.shortcut-hint{margin:0;color:#94a3b8;font-size:13px;line-height:1.5}
+.shortcut-keys{display:flex;align-items:center;gap:6px;flex-shrink:0}
+kbd{min-width:28px;padding:4px 8px;border:1px solid #40506d;border-radius:6px;background:#0b1020;color:#dbeafe;text-align:center;font:600 12px ui-monospace,SFMono-Regular,monospace}
+.shortcut-empty{padding:18px 2px;color:#aab6ca;font-size:14px}
+.shortcut-toggle{display:flex;align-items:center;gap:10px;padding:16px 0;border-bottom:1px solid #263650;color:#dbeafe;font-size:14px}
+.shortcut-toggle input{width:17px;height:17px;accent-color:#7397ff}
+.shortcut-hint{padding-top:14px}
+.shortcut-hint kbd{min-width:unset;padding:2px 5px}
+@media(max-width:520px){.nav-tools{gap:8px}.nav-note{display:none}.shortcut-help-button{padding:8px;font-size:12px}.shortcut-dialog{padding:20px}.shortcut-row{align-items:flex-start}.shortcut-row p{max-width:240px}}
