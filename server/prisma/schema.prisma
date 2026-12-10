@@ -15,8 +15,9 @@ model User {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
   memberships  Membership[]
-  tasksCreated Task[]   @relation("TaskCreator")
-  tasksAssigned Task[]  @relation("TaskAssignee")
+  tasksCreated  Task[]       @relation("TaskCreator")
+  tasksAssigned Task[]       @relation("TaskAssignee")
+  attachments   Attachment[] @relation("AttachmentUploader")
 }
 
 model Organization {
@@ -62,7 +63,24 @@ model Task {
   assigneeId  String?
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
-  project     Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  creator     User      @relation("TaskCreator", fields: [creatorId], references: [id])
-  assignee    User?     @relation("TaskAssignee", fields: [assigneeId], references: [id])
+  project     Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  creator     User         @relation("TaskCreator", fields: [creatorId], references: [id])
+  assignee    User?        @relation("TaskAssignee", fields: [assigneeId], references: [id])
+  attachments Attachment[]
+}
+
+model Attachment {
+  id           String   @id @default(uuid())
+  taskId       String
+  uploaderId   String
+  originalName String
+  storageKey   String
+  mimeType     String   @default("application/octet-stream")
+  size         Int
+  createdAt    DateTime @default(now())
+  task         Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  uploader     User     @relation("AttachmentUploader", fields: [uploaderId], references: [id])
+
+  @@index([taskId])
+  @@index([uploaderId])
 }
