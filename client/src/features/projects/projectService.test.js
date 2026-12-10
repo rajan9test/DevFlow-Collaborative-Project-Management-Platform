@@ -176,6 +176,8 @@ describe('project summaries', () => {
     expect(getBoardColumns(tasks).map(({ label, tasks: columnTasks }) => [label, columnTasks.length])).toEqual([
       ['To do', 1],
       ['In progress', 1],
+      ['In review', 0],
+      ['Blocked', 0],
       ['Done', 1]
     ]);
   });
@@ -188,9 +190,9 @@ describe('project summaries', () => {
     expect(getBoardColumns(tasks).map(({ label, tasks: columnTasks }) => [label, columnTasks.length])).toEqual([
       ['To do', 0],
       ['In progress', 0],
-      ['Done', 0],
       ['In review', 1],
-      ['Blocked', 1]
+      ['Blocked', 1],
+      ['Done', 0]
     ]);
   });
 
