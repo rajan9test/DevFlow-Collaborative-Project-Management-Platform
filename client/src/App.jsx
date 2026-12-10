@@ -1,4 +1,5 @@
 import { Link, Route, Routes } from 'react-router-dom';
+import TaskImportPage from './features/task-import/TaskImportPage.jsx';
 
 const features = [
   {
@@ -75,7 +76,7 @@ function Home() {
           <nav className="main-nav" aria-label="Main navigation">
             <a href="#features">Features</a>
             <a href="#workflow">How it works</a>
-            <a href="https://github.com/rajan9test/DevFlow-Collaborative-Project-Management-Platform">GitHub</a>
+            <Link to="/import">Import tasks</Link><a href="https://github.com/rajan9test/DevFlow-Collaborative-Project-Management-Platform">GitHub</a>
           </nav>
           <a className="header-cta" href="https://github.com/rajan9test/DevFlow-Collaborative-Project-Management-Platform/issues">Explore the project <span aria-hidden="true">↗</span></a>
         </div>
@@ -119,5 +120,5 @@ function Home() {
 }
 
 export default function App() {
-  return <Routes><Route path="/" element={<Home />} /><Route path="*" element={<Home />} /></Routes>;
+  return <Routes><Route path="/" element={<Home />} /><Route path="/import" element={<TaskImportPage />} /><Route path="/projects/:projectId/import" element={<TaskImportPage />} /><Route path="*" element={<Home />} /></Routes>;
 }
