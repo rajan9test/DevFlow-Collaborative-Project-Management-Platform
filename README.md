@@ -207,3 +207,8 @@ schema exactly matches the canonical baseline before marking it applied. A maint
 `npx prisma migrate resolve --applied 0_init` from the server workspace. Never mark an
 incompatible schema as applied, reset production data, or delete migration records blindly.
 
+
+
+## Recovering from a page error
+
+If a page cannot render, use **Try again** to retry it or **Go back** to return to the previous browser page. The recovery screen does not display technical error details.
