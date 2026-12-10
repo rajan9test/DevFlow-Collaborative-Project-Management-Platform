@@ -1,4 +1,5 @@
 import { Link, Route, Routes } from 'react-router-dom';
+import TaskAttachmentsPage from './pages/TaskAttachmentsPage.jsx';
 
 function Home() {
   return <main className="shell">
@@ -15,5 +16,11 @@ function Home() {
 }
 
 export default function App() {
-  return <Routes><Route path="/" element={<Home />} /><Route path="*" element={<Home />} /></Routes>;
+  return (
+    <Routes>
+      <Route path="/" element={<Home />} />
+      <Route path="/tasks/:taskId/attachments" element={<TaskAttachmentsPage />} />
+      <Route path="*" element={<Home />} />
+    </Routes>
+  );
 }
