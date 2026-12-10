@@ -1,8 +1,19 @@
-import { Link, Route, Routes } from 'react-router-dom';
+import { Link, Route, Routes, useNavigate } from 'react-router-dom';
+import { useKeyboardShortcuts } from './useKeyboardShortcuts.js';
+import { ShortcutHelp } from './ShortcutHelp.jsx';
 
 function Home() {
+  const navigate = useNavigate();
+  const { isHelpOpen, setIsHelpOpen, shortcutsEnabled, setShortcutsEnabled } = useKeyboardShortcuts(navigate);
+
   return <main className="shell">
-    <nav className="nav"><Link className="brand" to="/">◈ DevFlow</Link><span className="nav-note">Team workspace</span></nav>
+    <nav className="nav">
+      <Link className="brand" to="/">◈ DevFlow</Link>
+      <div className="nav-tools">
+        <span className="nav-note">Team workspace</span>
+        <button className="shortcut-help-button" type="button" onClick={() => setIsHelpOpen(true)}>Keyboard shortcuts</button>
+      </div>
+    </nav>
     <section className="hero">
       <p className="eyebrow">COLLABORATE · PLAN · DELIVER</p>
       <h1>Make teamwork<br /><span>flow naturally.</span></h1>
@@ -11,6 +22,12 @@ function Home() {
     </section>
     <section className="cards"><article><b>01 / PLAN</b><h2>Organize projects</h2><p>Bring work, people and priorities into one place.</p></article><article><b>02 / TRACK</b><h2>Move work forward</h2><p>Break projects into actionable tasks and milestones.</p></article><article><b>03 / LEARN</b><h2>Build together</h2><p>Practice real GitHub collaboration through student-owned issues.</p></article></section>
     <footer>DevFlow · Collaborative Project Management Platform</footer>
+    <ShortcutHelp
+      isOpen={isHelpOpen}
+      onClose={() => setIsHelpOpen(false)}
+      shortcutsEnabled={shortcutsEnabled}
+      onShortcutsEnabledChange={setShortcutsEnabled}
+    />
   </main>;
 }
 
