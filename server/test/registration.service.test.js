@@ -82,7 +82,7 @@ test('does not trim or silently mutate passwords', async () => {
 test('registration schema rejects weak passwords and oversized UTF-8 passwords', () => {
   assert.equal(registerSchema.safeParse({ ...validInput, password: 'short' }).success, false);
   assert.equal(
-    registerSchema.safeParse({ ...validInput, password: '😀'.repeat(19) }).success,
+    registerSchema.safeParse({ ...validInput, password: 'Aa1!😀'.repeat(13) }).success,
     false,
   );
 });
