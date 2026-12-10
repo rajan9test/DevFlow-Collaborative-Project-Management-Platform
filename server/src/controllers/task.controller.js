@@ -1,4 +1,5 @@
 import { deleteTask } from '../services/task.service.js';
+import { sendSuccess } from '../utils/api-response.js';
 
 export function createDeleteTaskController(service = { deleteTask: (...args) => deleteTask(...args) }) {
   return async function deleteTaskHandler(req, res, next) {
@@ -10,8 +11,7 @@ export function createDeleteTaskController(service = { deleteTask: (...args) => 
         actorId: req.user.id,
       });
 
-      return res.status(200).json({
-        success: true,
+      return sendSuccess(res, {
         message: 'Task deleted successfully',
         data: result,
       });

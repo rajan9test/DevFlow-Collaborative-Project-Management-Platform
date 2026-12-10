@@ -1,5 +1,6 @@
 import { getOrganization, listOrganizationsForUser, updateOrganization } from '../services/organization.service.js';
 import { parsePagination } from '../utils/pagination.js';
+import { sendSuccess } from '../utils/api-response.js';
 
 export function createOrganizationController(service = { getOrganization, updateOrganization }) {
   return {
@@ -9,8 +10,7 @@ export function createOrganizationController(service = { getOrganization, update
           organizationId: req.validated.params.organizationId,
           userId: req.user.id,
         });
-        return res.status(200).json({
-          success: true,
+        return sendSuccess(res, {
           message: 'Organization fetched successfully',
           data: { organization },
         });
@@ -26,8 +26,7 @@ export function createOrganizationController(service = { getOrganization, update
           userId: req.user.id,
           payload: req.validated.body,
         });
-        return res.status(200).json({
-          success: true,
+        return sendSuccess(res, {
           message: 'Organization updated successfully',
           data: { organization },
         });

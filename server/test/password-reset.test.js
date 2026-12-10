@@ -186,6 +186,7 @@ test('request handler responds generically before account lookup', async () => {
     success: true,
     message:
       'If an account exists for that email, password reset instructions will be sent.',
+    data: null,
   });
   assert.equal(lookupStarted, false);
   job();
@@ -233,6 +234,7 @@ test('confirmation returns the same response for invalid and successful tokens',
   assert.deepEqual(successRes.body, {
     success: true,
     message: 'Password reset successfully',
+    data: null,
   });
 });
 

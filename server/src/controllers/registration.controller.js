@@ -1,11 +1,12 @@
 import { registerUser } from '../services/registration.service.js';
+import { sendSuccess } from '../utils/api-response.js';
 
 export function createRegisterController(register = registerUser) {
   return async function registerHandler(req, res, next) {
     try {
       const user = await register(req.validated.body);
-      return res.status(201).json({
-        success: true,
+      return sendSuccess(res, {
+        statusCode: 201,
         message: 'User registered successfully',
         data: { user },
       });

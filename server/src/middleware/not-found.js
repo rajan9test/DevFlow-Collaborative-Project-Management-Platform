@@ -1,4 +1,5 @@
 import { sanitizePath } from '../utils/logger.js';
+import { sendError } from '../utils/api-response.js';
 
 export function notFound(req, res) {
   const requestId = req.id
@@ -7,9 +8,9 @@ export function notFound(req, res) {
     || null;
   const path = sanitizePath(req.originalUrl || req.url || '/');
 
-  res.status(404).json({
-    success: false,
+  return sendError(res, {
+    statusCode: 404,
     message: `Route not found: ${req.method || 'UNKNOWN'} ${path}`,
-    requestId
+    requestId,
   });
 }
