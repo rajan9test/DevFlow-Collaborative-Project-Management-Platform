@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import { beforeEach, vi } from 'vitest';
+import { beforeEach, expect, test, vi } from 'vitest';
 import ErrorBoundary from './ErrorBoundary.jsx';
 
 function ThrowingPage({ message = 'Render failed' }) {
