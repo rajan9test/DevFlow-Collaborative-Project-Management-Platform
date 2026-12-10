@@ -45,6 +45,12 @@ function isValidHttpUrl(value) {
   }
 }
 
+/** Parse one or more comma-separated frontend origins into trimmed values. */
+export function parseClientOrigins(value) {
+  if (typeof value !== 'string') return [];
+  return value.split(',').map((origin) => origin.trim());
+}
+
 function parsePostgresUrl(value) {
   try {
     const parsed = new URL(value);
@@ -260,7 +266,7 @@ export function validateEnv(rawEnv = process.env) {
           }
           return;
         }
-        const origins = val.split(',').map((origin) => origin.trim());
+        const origins = parseClientOrigins(val);
         if (origins.some((origin) => !isValidHttpUrl(origin))) {
           ctx.addIssue({
             code: z.ZodIssueCode.custom,
