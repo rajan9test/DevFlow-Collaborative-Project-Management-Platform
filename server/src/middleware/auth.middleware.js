@@ -45,7 +45,7 @@ export function verifyAccessToken(token, secret, nowSeconds = Math.floor(Date.no
   }
 
   const expected = createHmac('sha256', secret)
-    .update(\`\${parts[0]}.\${parts[1]}\`)
+    .update(parts[0] + '.' + parts[1])
     .digest();
   const actual = Buffer.from(parts[2], 'base64url');
   if (actual.length !== expected.length || !timingSafeEqual(actual, expected)) {
