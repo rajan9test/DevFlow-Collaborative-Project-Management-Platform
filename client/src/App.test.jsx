@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import App from './App.jsx';
+import { ThemeProvider } from './CONTEXT/ThemeContext.jsx';
 
 vi.mock('./COMPONENTS/ThemeToggle.jsx', () => ({ default: () => null }));
 
@@ -14,9 +15,11 @@ function response(payload) {
 
 function renderApp(path) {
   return render(
-    <MemoryRouter initialEntries={[path]} future={routerFuture}>
-      <App />
-    </MemoryRouter>
+    <ThemeProvider>
+      <MemoryRouter initialEntries={[path]} future={routerFuture}>
+        <App />
+      </MemoryRouter>
+    </ThemeProvider>
   );
 }
 
