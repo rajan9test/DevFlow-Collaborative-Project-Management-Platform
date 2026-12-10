@@ -1,4 +1,5 @@
 import { Link, Route, Routes } from 'react-router-dom';
+import ErrorBoundary from './components/ErrorBoundary.jsx';
 
 function Home() {
   return <main className="shell">
@@ -15,5 +16,5 @@ function Home() {
 }
 
 export default function App() {
-  return <Routes><Route path="/" element={<Home />} /><Route path="*" element={<Home />} /></Routes>;
+  return <Routes><Route path="/" element={<ErrorBoundary><Home /></ErrorBoundary>} /><Route path="*" element={<ErrorBoundary><Home /></ErrorBoundary>} /></Routes>;
 }

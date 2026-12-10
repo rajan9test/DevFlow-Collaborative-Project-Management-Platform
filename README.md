@@ -30,3 +30,7 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md), choose an open issue, wait for assignme
 
 ## Project status
 This repository contains the initial working foundation. Features are intentionally divided into GitHub issues for student implementation.
+
+## Recovering from a page error
+
+If a page cannot render, use **Try again** to retry it or **Go back** to return to the previous browser page. The recovery screen does not display technical error details.
