@@ -59,10 +59,11 @@ export function createTaskRouter(optionsOrService = {}) {
   const controller = createDeleteTaskController(
     service?.deleteTask ? { deleteTask: (args) => service.deleteTask(args) } : undefined,
   );
-  const commentController = createCommentController(service ? {
+  const commentService = service?.createComment && service?.listComments ? {
     createComment: (args) => service.createComment(args),
     listComments: (args) => service.listComments(args),
-  } : undefined);
+  } : undefined;
+  const commentController = createCommentController(commentService);
 
 
   const statusBodySchema = z.object({ status: z.enum(TASK_STATUSES) }).strict();
