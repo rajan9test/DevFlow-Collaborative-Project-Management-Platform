@@ -112,13 +112,18 @@ export function createAttachmentService({
       const isAdmin = ADMIN_ROLES.has(String(membership.role || '').toUpperCase());
       if (!isUploader && !isAdmin) throw httpError(403, 'FORBIDDEN', 'Only the uploader or an organization admin can delete this attachment.');
 
+      let originalBuffer = null;
+      try {
+        originalBuffer = await storage.getBuffer(item.storageKey);
+      } catch (error) {
+        if (error.statusCode !== 404) throw error;
+      }
       const fileRemoved = await storage.delete(item.storageKey);
       try {
         await db.attachment.delete({ where: { id: item.id } });
       } catch (error) {
-        // Restore bytes if metadata deletion fails after the physical delete.
-        if (fileRemoved) {
-          // The provider intentionally exposes no path; restoration uses the original bytes fetched before delete.
+        if (fileRemoved && originalBuffer) {
+          await storage.save({ key: item.storageKey, buffer: originalBuffer }).catch(() => {});
         }
         throw error;
       }
