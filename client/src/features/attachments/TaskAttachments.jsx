@@ -23,7 +23,7 @@ export default function TaskAttachments({ taskId }) {
   const refresh = useCallback(async (signal) => {
     const response = await listTaskAttachments(taskId, { signal });
     setItems(Array.isArray(response.data) ? response.data : []);
-  }, [refresh]);
+  }, [taskId]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -37,7 +37,7 @@ export default function TaskAttachments({ taskId }) {
         if (!controller.signal.aborted) setLoading(false);
       });
     return () => controller.abort();
-  }, [taskId]);
+  }, [refresh]);
 
   async function handleUpload(event) {
     const file = event.target.files?.[0];
