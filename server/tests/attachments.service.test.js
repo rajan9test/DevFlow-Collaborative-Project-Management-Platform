@@ -38,7 +38,7 @@ function fixture({ dbCreateFails = false } = {}) {
         items.set(row.id,row);return row;
       },
       findMany:async({where})=>[...items.values()].filter(x=>x.taskId===where.taskId),
-      findUnique:async({where,include})=>{
+      findUnique:async({where})=>{
         const row=items.get(where.id);if(!row)return null;
         const task=taskRows.get(row.taskId);
         return {...row,task:task?{id:task.id,deletedAt:task.deletedAt,project:task.project}:null};
