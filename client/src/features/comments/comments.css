@@ -1,0 +1,15 @@
+.task-comments{margin-top:24px;padding:20px;border:1px solid var(--line,rgba(183,194,219,.13));border-radius:12px;background:var(--surface,#121621);color:var(--text,#edf0f8)}
+.comments-heading{display:flex;align-items:center;justify-content:space-between}.comments-heading h3{margin:0;font-size:16px}.comments-heading p,.comments-muted{margin:5px 0 0;color:var(--muted,#9ba5b8);font-size:12px}
+.comment-compose{margin-top:16px;padding:12px;border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.02)}
+.comment-compose textarea,.comment-edit textarea{display:block;width:100%;resize:vertical;border:0;outline:none;background:transparent;color:var(--text);font:inherit;font-size:13px;line-height:1.6}
+.comment-compose-footer{display:flex;justify-content:space-between;align-items:center;margin-top:8px}.comment-compose-footer small{color:var(--muted);font-size:10px}
+.comment-compose button,.comment-actions button,.comments-pagination button{padding:7px 10px;border:1px solid var(--line);border-radius:7px;background:transparent;color:var(--text);font-size:11px;cursor:pointer}
+.comment-compose button:disabled,.comment-actions button:disabled,.comments-pagination button:disabled{opacity:.45;cursor:not-allowed}
+.comment-list{display:grid;gap:16px;margin:18px 0 0;padding:0;list-style:none}
+.comment-item{display:flex;align-items:flex-start;gap:10px}.comment-avatar{display:grid;width:30px;height:30px;flex:0 0 auto;place-items:center;border-radius:50%;background:rgba(169,149,255,.16);color:var(--purple);font-weight:800;font-size:12px}
+.comment-body{flex:1;min-width:0}.comment-meta{display:flex;align-items:center;flex-wrap:wrap;gap:8px}.comment-meta strong{font-size:12px}.comment-meta time,.comment-meta span{color:var(--muted);font-size:10px}
+.comment-content,.comment-deleted{margin:7px 0 0;color:#c6cedd;font-size:13px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}.comment-deleted{color:var(--muted);font-style:italic}
+.comment-actions{display:flex;gap:7px;margin-top:8px}.comment-actions .comment-delete{color:#f0a2a2}
+.comment-edit{margin-top:8px;padding:10px;border:1px solid var(--line);border-radius:8px}.comments-pagination{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:18px}.comments-pagination span{color:var(--muted);font-size:11px}
+.comments-empty{padding:16px 0;color:var(--muted);font-size:12px}.comments-error{color:#f0a2a2;font-size:12px}
+@media(max-width:520px){.task-comments{padding:14px}.comment-meta{gap:6px}.comment-meta time{width:100%}}

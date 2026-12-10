@@ -9,3 +9,6 @@ coverage/
 *.log
 .vscode/
 .idea/
+
+# Private uploaded attachment files
+/server/uploads/
