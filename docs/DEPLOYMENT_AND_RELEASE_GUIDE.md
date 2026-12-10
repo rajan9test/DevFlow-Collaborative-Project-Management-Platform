@@ -22,7 +22,8 @@ Reverse Proxy / Load Balancer (TLS Termination, HTTPS Redirect, HSTS)
 
 - **Frontend (`client/`)**: Built into static assets under `client/dist/` via `vite build`.
 - **Backend (`server/`)**: Node.js (`>= 20`) Express server listening on `PORT` (default `5000`), mounting versioned endpoints under `/api/v1` (with `/api/health` preserved as a compatibility alias).
-- **Database**: PostgreSQL 16 managed via Prisma migrations under `server/prisma/migrations/`.
+- **Database**: PostgreSQL 16 managed via Prisma migrations under `server/prisma/migrations`.
+- **Attachments**: private local files live under `server/uploads` by default. Docker Compose mounts a persistent `devflow_uploads` volume; production hosts must provision a private persistent volume or object storage.
 
 ---
 
