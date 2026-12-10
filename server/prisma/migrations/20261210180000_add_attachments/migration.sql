@@ -1,7 +1,7 @@
 CREATE TABLE "Attachment" (
   "id" TEXT NOT NULL,
   "organizationId" TEXT NOT NULL,
-  "taskId" TEXT NOT NULL,
+  "taskId" TEXT,
   "uploadedById" TEXT NOT NULL,
   "filename" TEXT NOT NULL,
   "originalFilename" TEXT NOT NULL,
