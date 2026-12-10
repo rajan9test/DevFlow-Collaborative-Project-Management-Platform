@@ -38,11 +38,9 @@ export default function AppLayout({ children, projectId, workspaceName }) {
 
   return (
     <div className="app-shell">
+      <a className="app-layout-skip-link" href="#project-main-content">Skip to main content</a>
       <header className="topbar">
         <Link className="brand" to="/" aria-label="DevFlow home">◈ DevFlow</Link>
-        <nav className="topbar-nav" aria-label="Project navigation">
-          <ProjectNavigation projectId={projectId} />
-        </nav>
         <div className="workspace-label">
           <span className="workspace-dot" aria-hidden="true" />
           <span>{workspaceName || 'Project workspace'}</span>
@@ -59,15 +57,25 @@ export default function AppLayout({ children, projectId, workspaceName }) {
           <span aria-hidden="true">{menuOpen ? '×' : '☰'}</span>
         </button>
       </header>
-      <nav
-        id="project-mobile-navigation"
-        className="topbar-mobile-nav"
-        aria-label="Mobile project navigation"
-        hidden={!menuOpen}
-      >
-        <ProjectNavigation projectId={projectId} onNavigate={() => closeMenu()} />
-      </nav>
-      <main className="app-content">{children}</main>
+      <div className="app-layout-main">
+        <aside className="app-sidebar" aria-label="Project sidebar">
+          <p className="app-sidebar-heading">Workspace</p>
+          <nav className="app-sidebar-nav" aria-label="Project navigation">
+            <ProjectNavigation projectId={projectId} />
+          </nav>
+        </aside>
+        <div className="app-main-column">
+          <nav
+            id="project-mobile-navigation"
+            className="topbar-mobile-nav"
+            aria-label="Mobile project navigation"
+            hidden={!menuOpen}
+          >
+            <ProjectNavigation projectId={projectId} onNavigate={() => closeMenu()} />
+          </nav>
+          <main id="project-main-content" className="app-content" tabIndex={-1}>{children}</main>
+        </div>
+      </div>
       <footer className="app-footer">DevFlow · Collaborative Project Management</footer>
     </div>
   );
