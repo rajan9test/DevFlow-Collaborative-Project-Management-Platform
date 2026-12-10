@@ -2,7 +2,6 @@ import { prisma as defaultPrisma } from '../config/database.js';
 import { sendSuccess } from '../utils/api-response.js';
 
 const COMPLETED_STATUS = 'DONE';
-const ACTIVE_STATUSES = ['TODO', 'IN_PROGRESS', 'IN_REVIEW', 'BLOCKED'];
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 function httpError(statusCode, code, message) {
