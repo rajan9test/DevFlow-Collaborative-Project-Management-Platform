@@ -25,7 +25,7 @@ export function createTaskImportController({ db = prisma } = {}) {
     async commit(req, res, next) {
       try {
         const { projectId } = req.validated.params;
-        const { csvText, mapping, confirm } = req.validated.body;
+        const { csvText, mapping, confirm, idempotencyKey } = req.validated.body;
 
         const data = await commitTaskImport({
           db,
@@ -34,6 +34,7 @@ export function createTaskImportController({ db = prisma } = {}) {
           csvText,
           mapping,
           confirm,
+          idempotencyKey,
         });
 
         res.status(201).json({
