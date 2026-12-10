@@ -28,6 +28,7 @@ export default function ProjectsPage() {
   const [projects, setProjects] = useState([]);
   const [loadingOrganizations, setLoadingOrganizations] = useState(true);
   const [loadingProjects, setLoadingProjects] = useState(false);
+  const [hasLoadedProjects, setHasLoadedProjects] = useState(false);
   const [error, setError] = useState('');
   const [retryCount, setRetryCount] = useState(0);
 
@@ -57,13 +58,14 @@ export default function ProjectsPage() {
   }, [navigate, retryCount]);
 
   useEffect(() => {
-    if (!organizationId) { setProjects([]); return undefined; }
+    if (!organizationId) { setProjects([]); setHasLoadedProjects(false); return undefined; }
     const controller = new AbortController();
     let active = true;
     setLoadingProjects(true);
+    setHasLoadedProjects(false);
     setError('');
     getAllOrganizationProjects(organizationId, { signal: controller.signal })
-      .then((items) => { if (active) setProjects(items); })
+      .then((items) => { if (active) { setProjects(items); setHasLoadedProjects(true); } })
       .catch((err) => {
         if (!active || err.name === 'AbortError') return;
         if (err instanceof ApiError && err.status === 401) {
@@ -72,6 +74,7 @@ export default function ProjectsPage() {
         }
         setError(err.message || 'Unable to load projects');
         setProjects([]);
+        setHasLoadedProjects(true);
       })
       .finally(() => { if (active) setLoadingProjects(false); });
     return () => { active = false; controller.abort(); };
@@ -96,7 +99,7 @@ export default function ProjectsPage() {
       )}
       {loadingProjects && <p role="status">Loading projects…</p>}
       {error && <section className="projects-empty" role="alert"><h2>Could not load projects</h2><p>{error}</p><button type="button" className="button button-primary" onClick={() => setRetryCount((count) => count + 1)}>Try again</button></section>}
-      {!loadingProjects && !error && organizationId && projects.length === 0 && (
+      {!loadingProjects && hasLoadedProjects && !error && organizationId && projects.length === 0 && (
         <section className="projects-empty"><h2>No projects in this organization</h2><p>Create the first project to start organizing work.</p><Link to="/projects/new">Create a project</Link></section>
       )}
       {!loadingProjects && !error && projects.length > 0 && (
