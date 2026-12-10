@@ -57,7 +57,7 @@ function normalizeDueDate(value) {
     return { value: date.toISOString() };
   }
 
-  const isoDateTime = /^(\\d{4}-\\d{2}-\\d{2})T\\d{2}:\\d{2}(?::\\d{2}(?:\\.\\d{1,3})?)?(?:Z|[+-]\\d{2}:\\d{2})$/;
+  const isoDateTime = /^(\d{4}-\d{2}-\d{2})T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?(?:Z|[+-]\d{2}:\d{2})$/;
   const match = trimmed.match(isoDateTime);
   if (!match) {
     return { error: `"${trimmed}" is not a valid date. Use YYYY-MM-DD or an ISO-8601 date-time.` };
