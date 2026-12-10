@@ -26,7 +26,7 @@ DevFlow validates all server environment variables at startup in [`server/src/co
 | --- | --- | --- | --- | --- | --- |
 | `NODE_ENV` | Optional | `'development'`, `'test'`, or `'production'` | `'development'` | Must be `'production'` | [`env.schema.js`](../server/src/config/env.schema.js), [`app.js`](../server/src/app.js), [`database.js`](../server/src/config/database.js), [`error-handler.js`](../server/src/middleware/error-handler.js) |
 | `PORT` | Optional | Integer between `1` and `65535` | `5000` | Set explicitly by host/platform or `5000` | [`server.js`](../server/src/server.js) |
-| `CLIENT_URL` | Required in production; optional locally | Valid `http://` or `https://` URL | `'http://localhost:5173'` | **Required**; must point to the deployed frontend URL (HTTPS recommended) and **must not** use `localhost`, `127.0.0.1`, `::1`, or `0.0.0.0` | [`app.js`](../server/src/app.js) (CORS origin) |
+| `CLIENT_URL` | Required in production; optional locally | One HTTP(S) origin or a comma-separated list of HTTP(S) origins | `'http://localhost:5173'` | **Required**; every origin must point to a deployed frontend (HTTPS recommended) and **must not** use `localhost`, `127.0.0.1`, `::1`, or `0.0.0.0` | [`env.schema.js`](../server/src/config/env.schema.js), [`app.js`](../server/src/app.js) (CORS origins) |
 | `DATABASE_URL` | **Required** | Valid `postgresql://` or `postgres://` connection URL including host and database name | `postgresql://devflow:devflow_local_password@localhost:5432/devflow?schema=public` | Must point to a managed/secured PostgreSQL instance with unique credentials (TLS such as `?sslmode=require` recommended) and **must not** use `devflow_local_password` | [`schema.prisma`](../server/prisma/schema.prisma), [`database.js`](../server/src/config/database.js) |
 | `JWT_SECRET` | **Required** | At least 32 characters, no leading/trailing whitespace, high entropy (>= 8 unique characters), no predictable words (`changeme`, `password`, `qwerty`, etc.) | Placeholder in `server/.env.example` (replace before production) | Must be a unique, cryptographically random secret (>= 32 chars) and **must not** use the `replace_this_...` placeholder | [`env.schema.js`](../server/src/config/env.schema.js) |
 | `TEST_DATABASE_URL` | Tests only | PostgreSQL connection URL with all migrations applied | Unset (integration tests are skipped) | Never set in production; integration tests create and delete rows | [`time-entry.integration.test.js`](../server/test/time-entry.integration.test.js) |
@@ -67,3 +67,7 @@ Before deploying with `NODE_ENV=production`:
 - `AUDIT_RETENTION_DRY_RUN`: default dry-run mode (`true` or `false`).
 
 See [RETENTION_POLICY.md](RETENTION_POLICY.md) for legal-hold and operational requirements.
+
+## Frontend development proxy
+
+The Vite development server proxies API requests matching `^/api(/|$)` to the backend. Configure `VITE_API_PROXY` when the API is not running at the default `http://localhost:5000`. The path is preserved, so both `/api` and `/api/v1/...` reach Express; routes such as `/api-docs` remain client-side SPA routes.
