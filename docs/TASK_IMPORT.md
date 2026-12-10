@@ -88,7 +88,8 @@ All endpoints require `Authorization: Bearer <JWT>` and use the shared `requireA
 {
   "csvText": "Title,Status\nFix login,TODO\n",
   "mapping": { "title": "Title", "status": "Status" },
-  "confirm": true
+  "confirm": true,
+  "idempotencyKey": "11111111-1111-4111-8111-111111111111"
 }
 ```
 
@@ -98,7 +99,7 @@ All endpoints require `Authorization: Bearer <JWT>` and use the shared `requireA
 { "success": true, "message": "1 task(s) imported", "data": { "imported": 1, "projectId": "…" } }
 ```
 
-The commit is **all-or-nothing**: `confirm` must be `true` and every row must be valid. Tasks are created inside one Prisma transaction.
+The commit is **all-or-nothing**: `confirm` must be `true` and every row must be valid. Tasks and the import receipt are written in one Prisma transaction. Every commit includes a UUID `idempotencyKey`; retrying the same request with the same key returns the original result instead of creating duplicate tasks. Reusing a key with different CSV content, mapping, user, or project returns `409 IDEMPOTENCY_KEY_REUSED`.
 
 ### Error responses
 
@@ -118,7 +119,7 @@ The commit is **all-or-nothing**: `confirm` must be `true` and every row must be
 - **Loading**: controls are disabled and buttons read `Validating…` / `Importing…`.
 - **Empty**: a header-only file is rejected with a clear message; the preview table also has an empty state.
 - **Error**: inline file/mapping errors, `ErrorAlert` for API failures, and row-level problems in the preview.
-- **Retry**: failed preview and commit requests expose *Retry preview* / *Retry import*.
+- **Retry**: preview can be retried safely. Commit retries reuse the same idempotency key, so a lost response cannot create a second batch.
 - **Responsive**: mapping collapses to one column and the preview table scrolls horizontally on narrow screens.
 
 ## Accessibility
@@ -137,7 +138,7 @@ npm run test -w client   # csv, file validation, mapping, api client, components
 npm run test -w server   # CSV parser + import service (mapping, row errors, auth, confirm, retry)
 ```
 
-Frontend coverage includes invalid files, preview errors, retry, and the “no commit before confirmation” rule. Backend coverage includes row-level validation, mapping errors, project authorization, confirmation, all-or-nothing commit, and retry after a database failure.
+Frontend coverage includes invalid files, preview errors, retry, and the “no commit before confirmation” rule. Backend coverage includes malformed row widths, date validation, mapping errors, project authorization, confirmation, all-or-nothing commit, idempotent retries, and retry after a database failure.
 
 ## Coordination notes
 
