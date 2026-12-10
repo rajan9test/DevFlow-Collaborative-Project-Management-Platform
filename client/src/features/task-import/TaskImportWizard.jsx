@@ -17,7 +17,13 @@ const STEP_TITLES = {
   result: 'Import complete',
 };
 
-function createInitialState() {\n  const randomUUID = globalThis.crypto?.randomUUID?.bind(globalThis.crypto);\n  const idempotencyKey = randomUUID ? randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (character) => {\n    const random = Math.floor(Math.random() * 16);\n    return (character === 'x' ? random : (random & 0x3) | 0x8).toString(16);\n  });\n  return {
+function createInitialState() {
+  const randomUUID = globalThis.crypto?.randomUUID?.bind(globalThis.crypto);
+  const idempotencyKey = randomUUID ? randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (character) => {
+    const random = Math.floor(Math.random() * 16);
+    return (character === 'x' ? random : (random & 0x3) | 0x8).toString(16);
+  });
+  return {
   step: 'select',
   file: null,
   fileText: '',
@@ -30,7 +36,10 @@ function createInitialState() {\n  const randomUUID = globalThis.crypto?.randomU
   commitError: null,
   result: null,
   confirmed: false,
-  loading: false,\n  idempotencyKey,\n  };\n}
+  loading: false,
+  idempotencyKey,
+  };
+}
 
 export default function TaskImportWizard({ projectId, onImported }) {
   const [state, setState] = useState(createInitialState);
@@ -70,7 +79,9 @@ export default function TaskImportWizard({ projectId, onImported }) {
 
       update({
         step: 'map',
-        file,\n        idempotencyKey: createInitialState().idempotencyKey,\n        fileText: text,
+        file,
+        idempotencyKey: createInitialState().idempotencyKey,
+        fileText: text,
         parsed,
         mapping: suggestMapping(parsed.headers),
         fileError: '',
@@ -147,7 +158,9 @@ export default function TaskImportWizard({ projectId, onImported }) {
       const response = await commitTaskImport(effectiveProjectId, {
         csvText: state.fileText,
         mapping: state.mapping,
-        confirm: true,\n        idempotencyKey: state.idempotencyKey,\n      });
+        confirm: true,
+        idempotencyKey: state.idempotencyKey,
+      });
 
       update({ loading: false, result: response.data, step: 'result' });
       onImported?.(response.data);
