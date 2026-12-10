@@ -19,7 +19,7 @@ function makePrisma({ member = true } = {}) {
       count: async ({ where }) => where.status === 'DONE' ? 3 : where.dueDate ? 1 : 8,
       groupBy: async ({ by, where }) => {
         calls.push(['task.groupBy', { by, where }]);
-        if (by.includes('projectId')) return [{ status: 'DONE', _count: { _all: 2 } }, { status: 'TODO', _count: { _all: 2 } }];
+        if (where.projectId) return [{ status: 'DONE', _count: { _all: 2 } }, { status: 'TODO', _count: { _all: 2 } }];
         return [{ status: 'DONE', _count: { _all: 3 } }, { status: 'TODO', _count: { _all: 5 } }];
       },
     },
