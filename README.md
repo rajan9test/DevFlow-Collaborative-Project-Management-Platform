@@ -103,14 +103,14 @@ committed root `package-lock.json`. Do not use `prisma db push` or generate migr
 
 ### Application URLs
 
-| Service | URL |
-| --- | --- |
-| Frontend | http://localhost:8080 |
-| Express API | http://localhost:5000 |
-| API health | http://localhost:5000/api/health |
+| Service              | URL                                 |
+| -------------------- | ----------------------------------- |
+| Frontend             | http://localhost:8080               |
+| Express API          | http://localhost:5000               |
+| API health           | http://localhost:5000/api/health    |
 | Versioned API health | http://localhost:5000/api/v1/health |
-| Frontend health | http://localhost:8080/health |
-| Proxied API health | http://localhost:8080/api/health |
+| Frontend health      | http://localhost:8080/health        |
+| Proxied API health   | http://localhost:8080/api/health    |
 
 The PostgreSQL and direct API ports are bound to localhost. The frontend port is published for
 browser access; configure the host port with `FRONTEND_PORT`.
