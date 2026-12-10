@@ -17,7 +17,7 @@ const STEP_TITLES = {
   result: 'Import complete',
 };
 
-const INITIAL_STATE = {
+function createInitialState() {\n  const randomUUID = globalThis.crypto?.randomUUID?.bind(globalThis.crypto);\n  const idempotencyKey = randomUUID ? randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (character) => {\n    const random = Math.floor(Math.random() * 16);\n    return (character === 'x' ? random : (random & 0x3) | 0x8).toString(16);\n  });\n  return {
   step: 'select',
   file: null,
   fileText: '',
@@ -30,11 +30,10 @@ const INITIAL_STATE = {
   commitError: null,
   result: null,
   confirmed: false,
-  loading: false,
-};
+  loading: false,\n  idempotencyKey,\n  };\n}
 
 export default function TaskImportWizard({ projectId, onImported }) {
-  const [state, setState] = useState(INITIAL_STATE);
+  const [state, setState] = useState(createInitialState);
   const [projectIdInput, setProjectIdInput] = useState('');
   const headingRef = useRef(null);
   const effectiveProjectId = (projectId || projectIdInput).trim();
@@ -49,7 +48,7 @@ export default function TaskImportWizard({ projectId, onImported }) {
     const validation = validateImportFile(file);
 
     if (!validation.valid) {
-      update({ file, fileText: '', parsed: null, fileError: validation.error, preview: null, previewError: null });
+      update({ file, idempotencyKey: createInitialState().idempotencyKey, fileText: '', parsed: null, fileError: validation.error, preview: null, previewError: null });
       return;
     }
 
@@ -71,8 +70,7 @@ export default function TaskImportWizard({ projectId, onImported }) {
 
       update({
         step: 'map',
-        file,
-        fileText: text,
+        file,\n        idempotencyKey: createInitialState().idempotencyKey,\n        fileText: text,
         parsed,
         mapping: suggestMapping(parsed.headers),
         fileError: '',
@@ -149,8 +147,7 @@ export default function TaskImportWizard({ projectId, onImported }) {
       const response = await commitTaskImport(effectiveProjectId, {
         csvText: state.fileText,
         mapping: state.mapping,
-        confirm: true,
-      });
+        confirm: true,\n        idempotencyKey: state.idempotencyKey,\n      });
 
       update({ loading: false, result: response.data, step: 'result' });
       onImported?.(response.data);
@@ -160,7 +157,7 @@ export default function TaskImportWizard({ projectId, onImported }) {
   }
 
   function startOver() {
-    setState(INITIAL_STATE);
+    setState(createInitialState());
   }
 
   const { step, parsed, mapping, preview, loading } = state;
