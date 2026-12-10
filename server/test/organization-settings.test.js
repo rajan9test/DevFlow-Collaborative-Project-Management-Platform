@@ -47,7 +47,6 @@ function seed() {
       { userId: ids.admin, organizationId: ids.organizationA, role: 'ADMIN' },
       { userId: ids.member, organizationId: ids.organizationA, role: 'MEMBER' },
       { userId: ids.guest, organizationId: ids.organizationA, role: 'GUEST' },
-      { userId: ids.owner, organizationId: ids.organizationB, role: 'MEMBER' },
     ],
     auditLogs: [],
   };
