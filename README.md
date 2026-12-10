@@ -212,3 +212,8 @@ incompatible schema as applied, reset production data, or delete migration recor
 ## Time tracking API
 
 Organization members can start and stop timers on tasks, add manual entries, and view task and project totals under `/api/v1/organizations/:organizationId`. Authors edit their own entries; organization owners and admins can correct any entry. See [docs/TIME_TRACKING.md](docs/TIME_TRACKING.md) for endpoints, validation rules, and tests.
+
+
+## Audit log retention
+
+Organization owners and admins can inspect retention policy, retention runs, and legal holds through the organization-scoped retention API. Run a bounded maintenance pass with `npm run retention:run -w server -- --mode ARCHIVE --dry-run`; see [docs/RETENTION_POLICY.md](docs/RETENTION_POLICY.md) before enabling archival or purge in production.
