@@ -207,3 +207,8 @@ schema exactly matches the canonical baseline before marking it applied. A maint
 `npx prisma migrate resolve --applied 0_init` from the server workspace. Never mark an
 incompatible schema as applied, reset production data, or delete migration records blindly.
 
+
+
+## Time tracking API
+
+Organization members can start and stop timers on tasks, add manual entries, and view task and project totals under `/api/v1/organizations/:organizationId`. Authors edit their own entries; organization owners and admins can correct any entry. See [docs/TIME_TRACKING.md](docs/TIME_TRACKING.md) for endpoints, validation rules, and tests.
