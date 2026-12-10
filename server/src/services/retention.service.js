@@ -1,5 +1,5 @@
 import { Prisma } from '@prisma/client';
-import { getRetentionConfig } from '../config/env.schema.js';
+import { getRetentionConfig } from '../config/retention-config.js';
 import {
   LEGAL_HOLD_STATUSES,
   RETENTION_MODES,
