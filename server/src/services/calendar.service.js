@@ -126,6 +126,7 @@ export async function getCalendarEvents({
 
       tasks: {
         where: {
+          deletedAt: null,
           dueDate: {
             gte: startAt,
             lt: endAt,
