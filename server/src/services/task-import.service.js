@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { parseCsvText } from '../utils/csv.js';
 import { createHttpError } from '../utils/http-error.js';
 
@@ -56,11 +57,18 @@ function normalizeDueDate(value) {
     return { value: date.toISOString() };
   }
 
-  const parsed = Date.parse(trimmed);
-  if (Number.isNaN(parsed)) {
-    return { error: `"${trimmed}" is not a valid date. Use YYYY-MM-DD or an ISO date.` };
+  const isoDateTime = /^(\\d{4}-\\d{2}-\\d{2})T\\d{2}:\\d{2}(?::\\d{2}(?:\\.\\d{1,3})?)?(?:Z|[+-]\\d{2}:\\d{2})$/;
+  const match = trimmed.match(isoDateTime);
+  if (!match) {
+    return { error: `"${trimmed}" is not a valid date. Use YYYY-MM-DD or an ISO-8601 date-time.` };
   }
-
+  const [year, month, day] = match[1].split('-').map(Number);
+  const calendarDate = new Date(Date.UTC(year, month - 1, day));
+  if (calendarDate.getUTCFullYear() !== year || calendarDate.getUTCMonth() !== month - 1 || calendarDate.getUTCDate() !== day) {
+    return { error: `"${trimmed}" is not a real calendar date.` };
+  }
+  const parsed = Date.parse(trimmed);
+  if (Number.isNaN(parsed)) return { error: `"${trimmed}" is not a valid ISO-8601 date-time.` };
   return { value: new Date(parsed).toISOString() };
 }
 
@@ -299,34 +307,62 @@ export async function previewTaskImport({ db, userId, projectId, csvText, mappin
   return buildImportPreview({ csvText, mapping });
 }
 
-export async function commitTaskImport({ db, userId, projectId, csvText, mapping, confirm }) {
-  const project = await authorizeProject(db, projectId, userId);
+function createImportRequestHash(csvText, mapping) {
+  const stableMapping = Object.fromEntries(
+    Object.entries(mapping || {}).sort(([left], [right]) => left.localeCompare(right))
+  );
+  return createHash('sha256').update(JSON.stringify({ csvText, mapping: stableMapping })).digest('hex');
+}
 
-  if (confirm !== true) {
+function replayImport(existing, { projectId, userId, requestHash }) {
+  if (
+    existing.projectId !== projectId ||
+    existing.userId !== userId ||
+    existing.requestHash !== requestHash
+  ) {
     throw createHttpError(
-      400,
-      'CONFIRMATION_REQUIRED',
-      'Review the preview and confirm the import before committing.'
+      409,
+      'IDEMPOTENCY_KEY_REUSED',
+      'This idempotency key was already used for a different import request.'
     );
+  }
+  return { imported: existing.importedCount, projectId, idempotentReplay: true };
+}
+
+export async function commitTaskImport({
+  db, userId, projectId, csvText, mapping, confirm, idempotencyKey,
+}) {
+  const project = await authorizeProject(db, projectId, userId);
+  if (confirm !== true) {
+    throw createHttpError(400, 'CONFIRMATION_REQUIRED', 'Review the preview and confirm the import before committing.');
+  }
+  if (typeof idempotencyKey !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(idempotencyKey)) {
+    throw createHttpError(400, 'IDEMPOTENCY_KEY_REQUIRED', 'A valid idempotency key is required for task imports.');
   }
 
   const preview = buildImportPreview({ csvText, mapping });
-
   if (preview.summary.invalid > 0) {
     throw createHttpError(
       422,
       'IMPORT_HAS_ERRORS',
       `${preview.summary.invalid} row(s) still have errors. Fix them and preview again.`,
-      {
-        summary: preview.summary,
-        rows: preview.rows.filter((row) => row.errors.length > 0),
-      }
+      { summary: preview.summary, rows: preview.rows.filter((row) => row.errors.length > 0) }
     );
   }
 
-  const created = await db.$transaction(
-    preview.rows.map((row) =>
-      db.task.create({
+  const requestHash = createImportRequestHash(csvText, mapping);
+  const existing = await db.taskImportBatch.findUnique({ where: { idempotencyKey } });
+  if (existing) return replayImport(existing, { projectId: project.id, userId, requestHash });
+
+  try {
+    return await db.$transaction(async (tx) => {
+      const racedBatch = await tx.taskImportBatch.findUnique({ where: { idempotencyKey } });
+      if (racedBatch) return replayImport(racedBatch, { projectId: project.id, userId, requestHash });
+
+      const batch = await tx.taskImportBatch.create({
+        data: { idempotencyKey, requestHash, projectId: project.id, userId },
+      });
+      const created = await Promise.all(preview.rows.map((row) => tx.task.create({
         data: {
           projectId: project.id,
           creatorId: userId,
@@ -336,9 +372,18 @@ export async function commitTaskImport({ db, userId, projectId, csvText, mapping
           priority: row.normalized.priority,
           dueDate: row.normalized.dueDate ? new Date(row.normalized.dueDate) : null,
         },
-      })
-    )
-  );
-
-  return { imported: created.length, projectId: project.id };
+      })));
+      await tx.taskImportBatch.update({
+        where: { id: batch.id },
+        data: { importedCount: created.length },
+      });
+      return { imported: created.length, projectId: project.id, idempotentReplay: false };
+    });
+  } catch (error) {
+    if (error?.code === 'P2002') {
+      const racedBatch = await db.taskImportBatch.findUnique({ where: { idempotencyKey } });
+      if (racedBatch) return replayImport(racedBatch, { projectId: project.id, userId, requestHash });
+    }
+    throw error;
+  }
 }
