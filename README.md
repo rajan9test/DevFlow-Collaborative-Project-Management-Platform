@@ -5,7 +5,7 @@ A student-built project management SaaS using **React + Node.js + Express + Post
 ## Monorepo
 - `client/`: React + Vite frontend
 - `server/`: Express API using MVC-style modules
-- `docs/`: architecture, setup, [environment configuration](docs/ENVIRONMENT.md), [pagination](docs/PAGINATION.md), and contribution guides
+- `docs/`: architecture, setup, [environment configuration](docs/ENVIRONMENT.md), [pagination](docs/PAGINATION.md), [task import](docs/TASK_IMPORT.md), and contribution guides
 - `docker-compose.yml`: local PostgreSQL
 
 ## Prerequisites

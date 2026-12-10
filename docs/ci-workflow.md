@@ -41,7 +41,8 @@ flowchart TD
 5. **Backend syntax check:** runs `npm run check -w server`. The current server script invokes `node --check src/server.js`.
 6. **Prisma schema validation:** runs `npm run db:validate -w server` with a placeholder PostgreSQL URL. Prisma checks schema syntax and consistency; this step does not connect to or migrate a database.
 7. **Backend tests:** runs `npm run test -w server`, which uses Node's built-in test runner.
-8. **Frontend build:** runs `npm run build -w client`, which invokes the Vite production build.
+8. **Frontend tests:** runs `npm run test -w client`, which uses Vitest with Testing Library in a jsdom environment.
+9. **Frontend build:** runs `npm run build -w client`, which invokes the Vite production build.
 
 Any non-zero command exit code fails the job. Developers can inspect the failed step's logs in the Actions run.
 
@@ -72,6 +73,7 @@ npm install --no-audit --no-fund
 npm run check -w server
 npm run db:validate -w server
 npm run test -w server
+npm run test -w client
 npm run build -w client
 ```
 

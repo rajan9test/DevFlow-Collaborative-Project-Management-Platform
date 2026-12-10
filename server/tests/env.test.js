@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import dotenv from 'dotenv';
 import { validateEnv } from '../src/config/env.schema.js';
 
@@ -261,7 +261,7 @@ test('server env.js and server.js fail fast on startup without printing secrets'
   for (const targetPath of [envModulePath, serverModulePath]) {
     const child = spawnSync(
       process.execPath,
-      ['--input-type=module', '-e', `import ${JSON.stringify(targetPath)};`],
+      ['--input-type=module', '-e', `import ${JSON.stringify(pathToFileURL(targetPath).href)};`],
       {
         env: {
           PATH: process.env.PATH,
