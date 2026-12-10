@@ -29,7 +29,7 @@ async function authRequest(path, body, options = {}) {
   let payload;
   try {
     // token: null — auth endpoints are public, so never send (or clear) a stored session here.
-    payload = await apiRequest(path, { method: 'POST', body, token: null, ...options });
+    payload = await apiRequest(path, { method: 'POST', body, ...options, token: null });
   } catch (error) {
     if (!(error instanceof ApiError)) throw error; // AbortError and programming errors pass through.
     error.fieldErrors = extractFieldErrors(error.errors ?? error.details?.errors);
