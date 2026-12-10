@@ -205,6 +205,31 @@ server {
 
 ---
 
+### Attachment storage backup
+
+Uploaded files are stored separately from PostgreSQL. Back up the attachment volume as well as the database; a database restore without the matching files leaves attachment records that cannot be downloaded.
+
+For the Docker Compose named volume, create a compressed backup before maintenance:
+
+```bash
+mkdir -p backups
+docker run --rm \
+  -v devflow_uploads:/source:ro \
+  -v "$PWD/backups:/backup" \
+  alpine sh -c 'tar -czf /backup/devflow-uploads.tar.gz -C /source .'
+```
+
+Restore the archive into the named volume only after stopping the API and confirming the target volume:
+
+```bash
+docker run --rm \
+  -v devflow_uploads:/target \
+  -v "$PWD/backups:/backup:ro" \
+  alpine sh -c 'tar -xzf /backup/devflow-uploads.tar.gz -C /target'
+```
+
+Store backups outside the host and encrypt them. Do not run `docker compose down -v` on production; it removes named volumes, including PostgreSQL data and attachments.
+
 ## 8. Logging
 
 Current application logging behavior in the repository:
