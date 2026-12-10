@@ -34,7 +34,7 @@ Authorization: Bearer <JWT>
 GET /api/v1/notifications?page=1&limit=20
 ```
 
-`page` starts at 1. `limit` defaults to 20 and must be between 1 and 100. The response includes the notification records and pagination metadata: `page`, `limit`, `total`, and `totalPages`. Results are ordered newest first.
+`page` starts at 1. `limit` defaults to 20 and must be between 1 and 100. The standard success envelope contains `success`, `message`, and `data`; `data` includes notification records and pagination metadata: `page`, `limit`, `total`, and `totalPages`. Results are ordered newest first.
 
 ### Count unread notifications
 
@@ -42,7 +42,7 @@ GET /api/v1/notifications?page=1&limit=20
 GET /api/v1/notifications/unread-count
 ```
 
-Returns a `count` for the authenticated user's unread notifications.
+Returns the authenticated user's unread notification `count` in the standard success envelope's `data`.
 
 ### Mark a notification as read
 
@@ -50,7 +50,7 @@ Returns a `count` for the authenticated user's unread notifications.
 PATCH /api/v1/notifications/:id/read
 ```
 
-Marks the selected notification as read. Repeating the request succeeds without changing an existing read timestamp.
+Marks the selected notification as read. Repeating the request succeeds without changing an existing read timestamp. Missing, other-user, and no-longer-accessible notifications use the standard error envelope and return the same `404`.
 
 The legacy `/api/notifications` routes remain available as aliases.
 
