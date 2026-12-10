@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { createPasswordResetConfirmationHandler, createPasswordResetRequestHandler } from '../src/controllers/password-reset.controller.js';
 import { createPasswordResetService } from '../src/services/password-reset.service.js';
-import { validatePasswordResetConfirmation, validatePasswordResetRequest } from '../src/middleware/validate-password-reset.js';
+import { validateRequest } from '../src/middleware/validate-request.js';
+import { passwordResetConfirmationSchema, passwordResetRequestSchema } from '../src/schemas/password-reset.schema.js';
 
 const fixedNow = new Date('2026-12-10T12:00:00.000Z');
 const rawToken = 'a'.repeat(43);
@@ -101,7 +102,7 @@ test('reset request responds before account lookup and always uses a generic res
     logger: { error: () => {} }
   });
   const res = responseRecorder();
-  handler({ body: { email: 'person@example.com' } }, res);
+  handler({ validated: { body: { email: 'person@example.com' } } }, res);
 
   assert.equal(res.statusCode, 202);
   assert.deepEqual(res.body, {
@@ -117,13 +118,13 @@ test('reset request responds before account lookup and always uses a generic res
 test('confirmation responds consistently for invalid tokens and reports a valid reset', async () => {
   const invalidRes = responseRecorder();
   const invalidHandler = createPasswordResetConfirmationHandler({ confirm: async () => ({ changed: false }) });
-  await invalidHandler({ body: { token: 'x'.repeat(43), newPassword: 'NewSecurePassword!42' } }, invalidRes, assert.fail);
+  await invalidHandler({ validated: { body: { token: 'x'.repeat(43), newPassword: 'NewSecurePassword!42' } } }, invalidRes, assert.fail);
   assert.equal(invalidRes.statusCode, 400);
   assert.deepEqual(invalidRes.body, { success: false, message: 'Invalid or expired reset token' });
 
   const successRes = responseRecorder();
   const successHandler = createPasswordResetConfirmationHandler({ confirm: async () => ({ changed: true }) });
-  await successHandler({ body: { token: rawToken, newPassword: 'NewSecurePassword!42' } }, successRes, assert.fail);
+  await successHandler({ validated: { body: { token: rawToken, newPassword: 'NewSecurePassword!42' } } }, successRes, assert.fail);
   assert.equal(successRes.statusCode, 200);
   assert.deepEqual(successRes.body, { success: true, message: 'Password reset successfully' });
 });
@@ -168,11 +169,11 @@ test('invalid token cannot be claimed and malformed inputs are rejected', async 
   assert.deepEqual(await service.confirmPasswordReset({ token: 'b'.repeat(43), newPassword: 'NewSecurePassword!42' }), { changed: false });
 
   const invalidEmail = responseRecorder();
-  validatePasswordResetRequest({ body: { email: 'not-an-email', extra: true } }, invalidEmail, () => assert.fail('invalid request passed'));
+  validateRequest({ body: passwordResetRequestSchema })({ body: { email: 'not-an-email', extra: true } }, invalidEmail, () => assert.fail('invalid request passed'));
   assert.equal(invalidEmail.statusCode, 400);
 
   const invalidConfirmation = responseRecorder();
-  validatePasswordResetConfirmation({ body: { token: 'bad', newPassword: 'weak', other: 'ignored' } }, invalidConfirmation, () => assert.fail('invalid confirmation passed'));
+  validateRequest({ body: passwordResetConfirmationSchema })({ body: { token: 'bad', newPassword: 'weak', other: 'ignored' } }, invalidConfirmation, () => assert.fail('invalid confirmation passed'));
   assert.equal(invalidConfirmation.statusCode, 400);
   assert.equal(state.userUpdates.length, 0);
 });

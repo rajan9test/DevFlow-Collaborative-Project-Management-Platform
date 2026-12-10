@@ -11,7 +11,7 @@ export function createPasswordResetRequestHandler({
       message: 'If an account exists for that email, password reset instructions will be sent.'
     });
     schedule(() => {
-      Promise.resolve(request(req.body.email)).catch(() => {
+      Promise.resolve(request(req.validated.body.email)).catch(() => {
         logger.error('[password-reset] request processing failed (sensitive details omitted).');
       });
     });
@@ -23,7 +23,7 @@ export const createPasswordResetRequest = createPasswordResetRequestHandler();
 export function createPasswordResetConfirmationHandler({ confirm = confirmPasswordReset } = {}) {
   return async (req, res, next) => {
     try {
-      const result = await confirm(req.body);
+      const result = await confirm(req.validated.body);
       if (!result.changed) {
         return res.status(400).json({ success: false, message: 'Invalid or expired reset token' });
       }

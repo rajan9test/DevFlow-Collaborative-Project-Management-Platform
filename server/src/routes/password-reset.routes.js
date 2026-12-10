@@ -1,7 +1,8 @@
 import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
 import { completePasswordReset, createPasswordResetRequest } from '../controllers/password-reset.controller.js';
-import { validatePasswordResetConfirmation, validatePasswordResetRequest } from '../middleware/validate-password-reset.js';
+import { validateRequest } from '../middleware/validate-request.js';
+import { passwordResetConfirmationSchema, passwordResetRequestSchema } from '../schemas/password-reset.schema.js';
 
 const router = Router();
 const resetRequestLimit = rateLimit({
@@ -19,7 +20,17 @@ const resetConfirmationLimit = rateLimit({
   message: { success: false, message: 'Too many reset attempts. Try again later.' }
 });
 
-router.post('/password-reset-requests', resetRequestLimit, validatePasswordResetRequest, createPasswordResetRequest);
-router.post('/password-resets/confirm', resetConfirmationLimit, validatePasswordResetConfirmation, completePasswordReset);
+router.post(
+  '/password-reset-requests',
+  resetRequestLimit,
+  validateRequest({ body: passwordResetRequestSchema }),
+  createPasswordResetRequest
+);
+router.post(
+  '/password-resets/confirm',
+  resetConfirmationLimit,
+  validateRequest({ body: passwordResetConfirmationSchema }),
+  completePasswordReset
+);
 
 export default router;
