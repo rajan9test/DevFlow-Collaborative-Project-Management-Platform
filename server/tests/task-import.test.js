@@ -245,6 +245,7 @@ test('commitTaskImport writes normalized tasks and can be retried after a failur
     csvText: csv('First task,Desc,DONE,HIGH,2026-05-01', 'Second task,,,,'),
     mapping: VALID_MAPPING,
     confirm: true,
+    idempotencyKey: '44444444-4444-4444-8444-444444444444',
   };
 
   await assert.rejects(commitTaskImport(input), /database unavailable/);
