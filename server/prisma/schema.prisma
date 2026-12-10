@@ -23,6 +23,7 @@ model User {
   tasksDeleted       Task[]              @relation("TaskDeleter")
   passwordResetTokens PasswordResetToken[]
   auditLogs           AuditLog[]
+  attachments         Attachment[] @relation("AttachmentUploader")
 }
 
 model Organization {
@@ -91,9 +92,26 @@ model Task {
   creator     User      @relation("TaskCreator", fields: [creatorId], references: [id])
   assignee    User?     @relation("TaskAssignee", fields: [assigneeId], references: [id])
   deletedBy   User?     @relation("TaskDeleter", fields: [deletedById], references: [id], onDelete: SetNull)
+  attachments Attachment[]
 
   @@index([projectId, deletedAt])
   @@index([deletedAt])
+}
+
+model Attachment {
+  id           String   @id @default(uuid())
+  taskId       String
+  uploaderId   String
+  originalName String
+  storageKey   String   @unique
+  mimeType     String   @default("application/octet-stream")
+  size         Int
+  createdAt    DateTime @default(now())
+  task         Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  uploader     User     @relation("AttachmentUploader", fields: [uploaderId], references: [id], onDelete: Restrict)
+
+  @@index([taskId, createdAt])
+  @@index([uploaderId])
 }
 
 model PasswordResetToken {
