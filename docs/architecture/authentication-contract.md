@@ -43,3 +43,41 @@ forward-compatible with the account-deactivation schema migration in PR #88.
 Feature PRs must not add their own JWT parsing, signature verification, user
 lookup, or account-active checks. They must use this middleware and keep
 resource-specific tenant membership and role checks in their services.
+
+## Current-user profile
+
+`GET /api/v1/users/me` returns the profile for the authenticated account.
+Send a Bearer token and omit query parameters and body fields.
+
+```http
+GET /api/v1/users/me HTTP/1.1
+Authorization: Bearer <access-token>
+```
+
+A successful request returns `200 OK` with `Cache-Control: no-store`.
+
+```json
+{
+  "success": true,
+  "message": "Current user profile retrieved",
+  "data": {
+    "id": "user-123",
+    "name": "DevFlow User",
+    "email": "user@example.com"
+  }
+}
+```
+
+A request without a token returns `401 Unauthorized`.
+
+```json
+{
+  "success": false,
+  "code": "UNAUTHENTICATED",
+  "message": "Authentication required"
+}
+```
+
+Invalid or expired tokens and tokens for missing or deactivated accounts also
+return `401`. An authenticated request containing unexpected query or body
+fields returns `400` with the shared validation error format.
