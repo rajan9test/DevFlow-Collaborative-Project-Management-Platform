@@ -7,6 +7,7 @@ A student-built project management SaaS using **React + Node.js + Express + Post
 - `client/`: React + Vite frontend
 - `server/`: Express API using MVC-style modules
 - `docs/`: architecture, setup, environment configuration, pagination, and contribution guides
+- [Accessibility audit and manual checks](docs/ACCESSIBILITY.md)
 - `docker-compose.yml`: local PostgreSQL
 
 ## Prerequisites
@@ -195,4 +196,3 @@ If tables already exist but Prisma migration history has not been recorded, veri
 schema exactly matches the canonical baseline before marking it applied. A maintainer may then run
 `npx prisma migrate resolve --applied 0_init` from the server workspace. Never mark an
 incompatible schema as applied, reset production data, or delete migration records blindly.
-
