@@ -27,3 +27,73 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md), choose an open issue, wait for assignme
 
 ## Project status
 This repository contains the initial working foundation. Features are intentionally divided into GitHub issues for student implementation.
+
+
+## Organization Member Management API
+
+### Remove an organization member
+
+Removes a member from a specific organization.
+
+**Endpoint**
+
+```http
+DELETE /api/organizations/:organizationId/members/:userId
+```
+
+**Authentication**
+
+Requires a valid JWT access token.
+
+```http
+Authorization: Bearer <JWT_TOKEN>
+```
+
+**URL parameters**
+
+| Parameter | Description |
+|---|---|
+| organizationId | ID of the organization |
+| userId | ID of the member to remove |
+
+**Request body**
+
+No request body is required.
+
+**Authorization rules**
+
+- Only organization OWNER and ADMIN roles can remove members.
+- The requesting user must belong to the specified organization.
+- A member from another organization cannot be removed through this endpoint.
+- The last OWNER of an organization cannot be removed.
+
+**Successful response — 200**
+
+```json
+{
+  "success": true,
+  "data": {
+    "organizationId": "org-123",
+    "userId": "member-456",
+    "message": "Organization member removed successfully"
+  }
+}
+```
+
+**Error responses**
+
+| HTTP status | Meaning |
+|---|---|
+| 401 | Missing or invalid authentication token |
+| 403 | User lacks organization membership or permission |
+| 404 | Target member not found in the organization |
+| 409 | Attempt to remove the last organization owner |
+| 500 | Internal server error |
+
+**Example**
+
+```bash
+curl -X DELETE \
+  http://localhost:5000/api/organizations/org-123/members/member-456 \
+  -H "Authorization: Bearer YOUR_JWT_TOKEN"
+```
