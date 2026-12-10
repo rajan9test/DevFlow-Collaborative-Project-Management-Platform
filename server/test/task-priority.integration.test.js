@@ -16,12 +16,12 @@ describe(
     let project;
 
     const taskIds = {
-      highEarly: '00000000-0000-4000-8000-000000000001',
-      highLate: '00000000-0000-4000-8000-000000000002',
-      medium: '00000000-0000-4000-8000-000000000003',
-      low: '00000000-0000-4000-8000-000000000004',
-      urgent: '00000000-0000-4000-8000-000000000005',
-      deletedUrgent: '00000000-0000-4000-8000-000000000006',
+      highEarly: randomUUID(),
+      highLate: randomUUID(),
+      medium: randomUUID(),
+      low: randomUUID(),
+      urgent: randomUUID(),
+      deletedUrgent: randomUUID(),
     };
 
     before(async () => {
