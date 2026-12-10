@@ -8,15 +8,16 @@ export function createListProjectTasksController(
 ) {
   return async function listProjectTasksHandler(req, res, next) {
     try {
-      const { page, limit, skip, take } = parsePagination(
-        req.validated?.query ?? req.query,
-        { defaultLimit: 100, maxLimit: 100 },
-      );
+      const query = req.validated?.query ?? req.query;
+      const { page, limit, skip, take } = parsePagination(query, { defaultLimit: 100, maxLimit: 100 });
       const result = await service.listProjectTasks({
         projectId: req.validated?.params?.projectId ?? req.params.projectId,
         userId: req.user.id,
         skip,
         take,
+        statuses: Array.isArray(query.status) ? query.status : [],
+        sortBy: query.sortBy ?? 'dueDate',
+        sortOrder: query.sortOrder ?? 'asc',
       });
       return sendSuccess(res, {
         message: 'Project tasks fetched successfully',
