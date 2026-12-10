@@ -31,7 +31,7 @@ The dev server proxies `/api` to the Express app (`VITE_API_PROXY`, default `htt
 - Maximum rows per import: **1,000**
 - Maximum title length: **200**; maximum description length: **2,000**
 
-The client checks are only a fast first pass. The server re-parses the raw text and re-validates everything.
+The client checks are only a fast first pass. The server re-parses the raw text and re-validates everything. Rows with a different number of cells than the header are rejected rather than silently truncating extra columns or accepting missing values.
 
 ## Validation rules
 
@@ -93,11 +93,13 @@ All endpoints require `Authorization: Bearer <JWT>` and use the shared `requireA
 }
 ```
 
-`201` response:
+`201` response for a new import:
 
 ```json
-{ "success": true, "message": "1 task(s) imported", "data": { "imported": 1, "projectId": "…" } }
+{ "success": true, "message": "1 task(s) imported", "data": { "imported": 1, "projectId": "…", "idempotentReplay": false } }
 ```
+
+A repeated request with the same key returns `200` and `idempotentReplay: true`.
 
 The commit is **all-or-nothing**: `confirm` must be `true` and every row must be valid. Tasks and the import receipt are written in one Prisma transaction. Every commit includes a UUID `idempotencyKey`; retrying the same request with the same key returns the original result instead of creating duplicate tasks. Reusing a key with different CSV content, mapping, user, or project returns `409 IDEMPOTENCY_KEY_REUSED`.
 
@@ -108,11 +110,13 @@ The commit is **all-or-nothing**: `confirm` must be `true` and every row must be
 | `400` | `INVALID_MAPPING` | `details.errors[]` lists the bad mapping entries |
 | `400` | `INVALID_CSV`, `EMPTY_FILE`, `EMPTY_HEADER`, `DUPLICATE_HEADER`, `MISSING_HEADERS` | File could not be parsed |
 | `400` | `NO_DATA_ROWS`, `TOO_MANY_ROWS` | Header exists but there is nothing/too much to import |
-| `400` | `CONFIRMATION_REQUIRED` | Commit without explicit confirmation |
+| `400` | `CONFIRMATION_REQUIRED`, `IDEMPOTENCY_KEY_REQUIRED` | Commit without explicit confirmation or valid UUID key |
+| `409` | `IDEMPOTENCY_KEY_REUSED` | Same key reused with different CSV, mapping, user, or project |
 | `401` | `UNAUTHENTICATED` | Missing/invalid/expired token or inactive account |
 | `403` | `FORBIDDEN` | User is not a member of the project's organization |
 | `404` | `PROJECT_NOT_FOUND` | Project does not exist |
 | `422` | `IMPORT_HAS_ERRORS` | Row errors remain; `details.summary` and `details.rows` are returned |
+| `200` | — | A previously completed import is replayed without duplicate task creation |
 
 ## UI states
 
