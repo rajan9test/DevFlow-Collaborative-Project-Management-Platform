@@ -89,7 +89,7 @@ export function createAttachmentService({
     async listTaskAttachments({ taskId, userId }) {
       const { task, membership } = await getTaskContext(taskId, userId);
       const items = await db.attachment.findMany({
-        where: { taskId: task.id },
+        where: { taskId: task.id, organizationId: task.project.organizationId },
         orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       });
       return items.map((item) => serializeAttachment(item, userId, membership));
