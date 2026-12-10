@@ -103,6 +103,37 @@ button:focus-visible { outline: 2px solid var(--mint); outline-offset: 4px; }
 @media (max-width: 390px) { .header-inner, .hero-section, .trust-strip, .section-pad, .closing-cta, .site-footer { width: calc(100% - 32px); }.header-cta { gap: 7px; font-size: 9px; }.announcement { font-size: 8px; }.preview-window { grid-template-columns: 88px minmax(0,1fr); }.preview-mini-brand b { font-size: 9px; }.preview-main { padding: 12px 7px; }.stat-card strong { font-size: 16px; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; } }
 
+
+/* Task activity page styles are scoped to avoid collisions with the dashboard preview. */
+.activity-page-content{width:min(820px,calc(100% - 48px));margin:52px auto 0;padding-bottom:28px}
+.activity-back-link{display:inline-block;margin-bottom:26px;color:#b5a5ff;font-size:13px}
+.activity-page-title{margin:10px 0;font-family:'Manrope',sans-serif;font-size:clamp(32px,5vw,48px);letter-spacing:-1.5px}
+.activity-page-intro,.activity-page-content .activity-subtitle{color:#98a3b7;line-height:1.7}
+.activity-page-content .activity-panel{display:block;margin-top:32px;padding:26px;border:1px solid var(--line);border-radius:14px;background:linear-gradient(145deg,rgba(24,30,44,.94),rgba(17,21,32,.94));box-shadow:0 18px 45px rgba(0,0,0,.16)}
+.activity-page-content .activity-panel-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:20px;padding-bottom:20px;border-bottom:1px solid var(--line)}
+.activity-page-content .activity-panel-heading .eyebrow{margin:0 0 9px}
+.activity-page-content .activity-panel-heading h2{margin:0;font-family:'Manrope',sans-serif;font-size:22px}
+.activity-page-content .activity-subtitle{margin:8px 0 0;font-size:13px}
+.activity-page-content .activity-count{white-space:nowrap;padding:6px 10px;border:1px solid var(--line);border-radius:999px;color:#cbd5e1;font-size:11px}
+.activity-page-content .activity-list{margin:0;padding:22px 0 4px;list-style:none}
+.activity-page-content .activity-item{position:relative;display:flex;align-items:flex-start;gap:14px;margin:0;padding:0 0 22px}
+.activity-page-content .activity-item:not(:last-child)::before{position:absolute;top:14px;bottom:-1px;left:6px;width:1px;background:#354052;content:""}
+.activity-page-content .activity-marker{z-index:1;flex:0 0 13px;width:13px;height:13px;margin-top:5px;border:3px solid var(--purple);border-radius:50%;background:#171b29}
+.activity-page-content .activity-card{min-width:0;flex:1;padding:0}
+.activity-page-content .activity-description{margin:0;color:#dbe2ef;line-height:1.6;overflow-wrap:anywhere}
+.activity-page-content .activity-description strong{color:#fff}
+.activity-page-content .activity-time{display:inline-block;margin-top:6px;color:#7f8ba1;font-size:11px}
+.activity-page-content .activity-state{padding:38px 16px;text-align:center;color:#aab4c6}
+.activity-page-content .activity-state h3{margin:10px 0 6px;color:#e5e7eb}
+.activity-page-content .activity-state p{margin:0 0 14px;line-height:1.6}
+.activity-page-content .activity-empty-icon{color:var(--purple);font-size:26px}
+.activity-page-content .activity-error,.activity-page-content .activity-inline-error{color:#fca5a5}
+.activity-page-content .activity-button{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:9px 15px;border:1px solid rgba(169,149,255,.45);border-radius:8px;background:rgba(169,149,255,.12);color:#e7e2ff;font:inherit;font-size:12px;font-weight:800;cursor:pointer}
+.activity-page-content .activity-button:hover:not(:disabled){background:rgba(169,149,255,.2)}
+.activity-page-content .activity-button:focus-visible,.activity-back-link:focus-visible{outline:2px solid var(--mint);outline-offset:3px}
+.activity-page-content .activity-button:disabled{opacity:.6;cursor:wait}
+.activity-page-content .activity-inline-error{font-size:12px}
+@media(max-width:720px){.activity-page-content{width:calc(100% - 40px);margin-top:34px}.activity-page-content .activity-panel{padding:20px 16px}.activity-page-content .activity-panel-heading{flex-direction:column}.activity-page-content .activity-item{gap:11px}}
 .error-fallback{min-height:100vh;display:grid;place-items:center;padding:24px;color:#e5e7eb}
 .error-fallback__panel{width:min(100%,560px);padding:clamp(24px,5vw,40px);border:1px solid #40506d;border-radius:16px;background:#111a2d;box-shadow:0 20px 60px #02061766}
 .error-fallback__eyebrow{margin:0 0 12px;color:#67e8f9;font-size:12px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase}

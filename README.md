@@ -31,6 +31,16 @@ New API routes must be registered under `/api/v1`. Keep existing unversioned rou
 compatibility aliases while clients migrate. Introduce `/api/v2` only for intentionally breaking API
 changes; do not silently change the contract of an existing version.
 
+## Task activity timeline
+
+The task activity panel is available at `/projects/:projectId/tasks/:taskId/activity`. It reads
+the paginated project activity feed from `GET /api/v1/projects/:projectId/activities`, filters
+events to the selected task, and displays safe event summaries with localized timestamps.
+The client sends the configured bearer token and relies on the API for authentication and
+project-level authorization. The activity feed API must be available at the versioned route.
+
+Run the timeline utility tests with `npm test -w client`.
+
 ## Code quality
 
 The repository uses a shared ESLint flat configuration and Prettier configuration for the client
