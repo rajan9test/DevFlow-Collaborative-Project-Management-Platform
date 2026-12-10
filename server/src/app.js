@@ -13,6 +13,7 @@ import taskRoutes from './routes/task.routes.js';
 import { notFound } from './middleware/not-found.js';
 import { errorHandler } from './middleware/error-handler.js';
 import { sendSuccess } from './utils/api-response.js';
+import { attachmentRoutes, taskAttachmentRoutes } from './routes/attachment.routes.js';
 
 const app = express();
 app.use(requestIdMiddleware);
@@ -42,6 +43,7 @@ app.use(
       return callback(error);
     },
     credentials: true,
+    exposedHeaders: ['Content-Disposition'],
   }),
 );
 app.use(express.json({ limit: '1mb' }));
@@ -59,6 +61,8 @@ app.use('/api/v1/organizations', organizationSettingsRoutes);
 app.use('/api/v1/organizations', mentionRoutes);
 app.use('/api/v1/tasks', taskRoutes);
 app.use('/api/v1/projects/:projectId/tasks', taskRoutes);
+app.use('/api/v1/attachments', attachmentRoutes);
+app.use('/api/v1/tasks', taskAttachmentRoutes);
 app.use('/api/auth', passwordResetRoutes);
 app.use('/api/auth', registrationRoutes);
 app.use('/api/organizations', organizationSettingsRoutes);
@@ -66,6 +70,8 @@ app.use('/api/organizations', mentionRoutes);
 // Legacy aliases remain available while clients migrate to /api/v1.
 app.use('/api/tasks', taskRoutes);
 app.use('/api/projects/:projectId/tasks', taskRoutes);
+app.use('/api/attachments', attachmentRoutes);
+app.use('/api/tasks', taskAttachmentRoutes);
 app.use('/api/health', healthRoutes);
 app.use(notFound);
 app.use(errorHandler);
