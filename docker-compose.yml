@@ -90,6 +90,7 @@ services:
 volumes:
   devflow_pgdata:
   devflow_uploads:
+    name: devflow_uploads
 
 networks:
   frontend:
