@@ -9,6 +9,7 @@ import passwordResetRoutes from './routes/password-reset.routes.js';
 import registrationRoutes from './routes/registration.routes.js';
 import mentionRoutes from './routes/mention.routes.js';
 import organizationSettingsRoutes from './routes/organization-settings.routes.js';
+import organizationRoutes from './routes/organization.routes.js';
 import taskRoutes from './routes/task.routes.js';
 import commentRoutes from './routes/comment.routes.js';
 import taskImportRoutes from './routes/task-import.routes.js';
@@ -60,6 +61,7 @@ app.get('/', (_req, res) => sendSuccess(res, {
 app.use('/api/v1/health', healthRoutes);
 app.use('/api/v1/auth', passwordResetRoutes);
 app.use('/api/v1/auth', registrationRoutes);
+app.use('/api/v1/organizations', organizationRoutes);
 app.use('/api/v1/organizations', organizationSettingsRoutes);
 app.use('/api/v1/organizations', mentionRoutes);
 app.use('/api/v1/tasks', taskRoutes);
