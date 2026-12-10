@@ -60,7 +60,7 @@ export function createAttachmentService({
     const attachment = await prismaClient.attachment.findFirst({
       where: {
         id: attachmentId,
-        task: { deletedAt: null },
+        task: { is: { deletedAt: null } },
       },
       include: {
         task: {
@@ -168,24 +168,26 @@ export function createAttachmentService({
         : null;
       let movedToTombstone = false;
 
-      if (file.exists) {
-        try {
-          await fsModule.promises.rename(file.filePath, tombstonePath);
-          movedToTombstone = true;
-        } catch (error) {
-          if (error?.code !== 'ENOENT') {
-            throw httpError(500, 'Unable to prepare attachment for deletion', 'FILE_DELETE_FAILED');
-          }
-        }
-      }
-
       try {
+        // Delete the row first inside the transaction to serialize concurrent deletes.
+        // The file is moved while the row lock is held; a failed transaction restores it.
         await prismaClient.$transaction(async (tx) => {
           const deleted = await tx.attachment.deleteMany({
             where: { id: attachment.id, taskId: attachment.taskId },
           });
           if (deleted.count !== 1) {
             throw httpError(404, 'Attachment not found', 'ATTACHMENT_NOT_FOUND');
+          }
+
+          if (file.exists) {
+            try {
+              await fsModule.promises.rename(file.filePath, tombstonePath);
+              movedToTombstone = true;
+            } catch (error) {
+              if (error?.code !== 'ENOENT') {
+                throw httpError(500, 'Unable to prepare attachment for deletion', 'FILE_DELETE_FAILED');
+              }
+            }
           }
         });
       } catch (error) {
