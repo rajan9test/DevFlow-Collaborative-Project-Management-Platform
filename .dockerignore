@@ -17,3 +17,5 @@
 **/*.md
 **/tmp
 **/temp
+
+**/uploads/
