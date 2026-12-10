@@ -27,3 +27,22 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md), choose an open issue, wait for assignme
 
 ## Project status
 This repository contains the initial working foundation. Features are intentionally divided into GitHub issues for student implementation.
+
+## Notification Data Model
+
+Notifications are stored in PostgreSQL through Prisma.
+
+Each notification contains:
+- `id`: Unique notification identifier.
+- `recipientId`: ID of the receiving user.
+- `type`: Notification category/type.
+- `payload`: JSON data containing notification details.
+- `readAt`: Nullable timestamp indicating when it was read.
+- `createdAt`: Creation timestamp.
+- `updatedAt`: Last update timestamp.
+
+The recipient has a foreign-key relationship with User. Notifications are deleted when their recipient is deleted.
+
+Indexes:
+- `recipientId + createdAt`
+- `recipientId + readAt`
