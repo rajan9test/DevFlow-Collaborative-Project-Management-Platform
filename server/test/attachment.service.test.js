@@ -96,7 +96,15 @@ function createHarness({ storageKey = 'opaque-file.bin', deletedTask = false, tr
       async findMany({ where }) {
         return state.attachments
           .filter((item) => item.taskId === where.taskId)
-          .map(({ storageKey, ...safe }) => safe);
+          .map((item) => ({
+            id: item.id,
+            taskId: item.taskId,
+            uploaderId: item.uploaderId,
+            originalName: item.originalName,
+            mimeType: item.mimeType,
+            size: item.size,
+            createdAt: item.createdAt,
+          }));
       },
     },
     async $transaction(callback) {
