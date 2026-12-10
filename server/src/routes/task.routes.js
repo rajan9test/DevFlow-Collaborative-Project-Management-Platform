@@ -40,10 +40,24 @@ function validateOrganizationHeader(req, res, next) {
  * The projectId route parameter, when present, is checked against the task's
  * persisted project by the service before authorization or mutation.
  */
-export function createTaskRouter(service) {
+export function createTaskRouter(optionsOrService = {}) {
+  const isCustomOptions =
+    optionsOrService &&
+    (typeof optionsOrService.requireAuth === 'function' ||
+      optionsOrService.controller !== undefined ||
+      optionsOrService.assignmentController !== undefined);
+  const service = isCustomOptions ? null : optionsOrService;
+  const auth = isCustomOptions ? optionsOrService.requireAuth ?? requireAuth : requireAuth;
+  const statusController = isCustomOptions && optionsOrService.controller
+    ? optionsOrService.controller
+    : createTaskController(service?.changeTaskStatus ? { changeStatus: service.changeTaskStatus } : undefined);
+  const assignmentController = isCustomOptions && optionsOrService.assignmentController
+    ? optionsOrService.assignmentController
+    : createTaskAssignmentController(service?.assignTask ? { assignTask: service.assignTask } : undefined);
+
   const router = Router({ mergeParams: true });
   const controller = createDeleteTaskController(
-    service ? { deleteTask: (args) => service.deleteTask(args) } : undefined,
+    service?.deleteTask ? { deleteTask: (args) => service.deleteTask(args) } : undefined,
   );
   const statusController = createTaskController(service?.changeTaskStatus ? { changeStatus: service.changeTaskStatus } : undefined);
   const assignmentController = createTaskAssignmentController(service?.assignTask ? { assignTask: service.assignTask } : undefined);
@@ -57,21 +71,21 @@ export function createTaskRouter(service) {
 
   router.patch(
     '/:taskId/status',
-    requireAuth,
+    auth,
     validateRequest({ params: paramsSchema, body: statusBodySchema }),
     statusController.updateStatus,
   );
 
   router.patch(
     '/:taskId/assignee',
-    requireAuth,
+    auth,
     validateRequest({ params: paramsSchema, body: taskAssignmentBodySchema }),
     assignmentController,
   );
 
   router.delete(
     '/:taskId',
-    requireAuth,
+    auth,
     validateRequest({ params: paramsSchema, query: querySchema }),
     validateOrganizationHeader,
     controller,
@@ -79,10 +93,10 @@ export function createTaskRouter(service) {
 
   // Comment authorization derives tenant scope from Task -> Project -> Organization
   // and Membership in the service; client-provided organization headers are ignored.
-  router.post('/:taskId/comments', requireAuth, validateRequest({
+  router.post('/:taskId/comments', auth, validateRequest({
     params: taskCommentParamsSchema, query: commentQuerySchema, body: createCommentSchema,
   }), commentController.create);
-  router.get('/:taskId/comments', requireAuth, validateRequest({
+  router.get('/:taskId/comments', auth, validateRequest({
     params: taskCommentParamsSchema, query: commentQuerySchema,
   }), commentController.list);
 
