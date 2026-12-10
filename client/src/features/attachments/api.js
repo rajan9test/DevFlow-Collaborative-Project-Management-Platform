@@ -42,7 +42,7 @@ export async function downloadTaskAttachment(attachmentId, { token, fetchImpl = 
   }
   if (!response.ok) {
     let payload = null;
-    try { payload = await response.json(); } catch {}
+    try { payload = await response.json(); } catch { payload = null; }
     throw new ApiError(payload?.message || `Download failed with status ${response.status}.`, {
       status: response.status, code: payload?.code, details: payload?.details,
     });
