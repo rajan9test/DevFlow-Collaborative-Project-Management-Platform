@@ -138,8 +138,11 @@ test('lists only safe attachment metadata and computes delete permission from me
 
   assert.equal(result.length, 2);
   assert.equal(result[0].canDelete, false);
-  assert.equal(result[1].canDelete, true);
+  assert.equal(result[1].canDelete, false);
   assert.equal('storageKey' in result[0], false);
+
+  const ownerResult = await service.listTaskAttachments(ids.task, { id: ids.owner });
+  assert.ok(ownerResult.every((attachment) => attachment.canDelete));
 });
 
 test('rejects users outside the task organization', async () => {
