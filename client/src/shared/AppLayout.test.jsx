@@ -28,7 +28,7 @@ describe('AppLayout responsive navigation', () => {
     fireEvent.click(toggle);
     expect(screen.getByRole('navigation', { name: 'Mobile project navigation' })).toBeVisible();
     fireEvent.keyDown(document, { key: 'Escape' });
-    expect(screen.getByRole('navigation', { name: 'Mobile project navigation', hidden: true })).not.toBeVisible();
+    expect(document.getElementById('project-mobile-navigation')).toHaveAttribute('hidden');
     expect(toggle).toHaveFocus();
   });
 
