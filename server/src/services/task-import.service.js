@@ -242,6 +242,13 @@ export function buildImportPreview({ csvText, mapping }) {
     }
 
     const { normalized, errors } = validateRow(values);
+    if (row.length !== headers.length) {
+      errors.push({
+        field: 'row',
+        code: 'COLUMN_COUNT_MISMATCH',
+        message: `This row has ${row.length} column(s), but the header has ${headers.length}. Check for a missing or extra delimiter.`,
+      });
+    }
 
     return {
       rowNumber: rowNumbers[index],
