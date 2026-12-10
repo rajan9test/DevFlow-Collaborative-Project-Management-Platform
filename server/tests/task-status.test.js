@@ -26,7 +26,7 @@ function createMockDb({ taskStatus = 'TODO', isMember = true } = {}) {
 
   const tx = {
     task: {
-      findUnique: async ({ where }) => {
+      findFirst: async ({ where }) => {
         if (where.id !== TASK_ID) return null;
         return {
           id: TASK_ID,
