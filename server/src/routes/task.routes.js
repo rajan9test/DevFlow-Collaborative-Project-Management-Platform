@@ -93,9 +93,10 @@ export function createTaskRouter(optionsOrService = {}, options = {}) {
     validateRequest({ params: paramsSchema, body: taskAssignmentBodySchema }),
     assignmentController);
 
-  router.delete('/:taskId', auth,
-    validateRequest({ params: paramsSchema, query: querySchema }),
+  router.delete('/:taskId',
     validateOrganizationHeader,
+    auth,
+    validateRequest({ params: paramsSchema, query: querySchema }),
     deleteController);
 
   router.post('/:taskId/comments', auth, validateRequest({
