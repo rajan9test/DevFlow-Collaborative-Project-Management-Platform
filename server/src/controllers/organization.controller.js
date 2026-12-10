@@ -1,4 +1,5 @@
-import { getOrganization, updateOrganization } from '../services/organization.service.js';
+import { getOrganization, listOrganizationsForUser, updateOrganization } from '../services/organization.service.js';
+import { parsePagination } from '../utils/pagination.js';
 import { sendSuccess } from '../utils/api-response.js';
 
 export function createOrganizationController(service = { getOrganization, updateOrganization }) {
@@ -37,3 +38,16 @@ export function createOrganizationController(service = { getOrganization, update
 }
 
 export const organizationController = createOrganizationController();
+
+export async function listMyOrganizations(req, res, next) {
+  try {
+    const pagination = parsePagination(req.query);
+    const data = await listOrganizationsForUser(req.user.id, pagination);
+    return sendSuccess(res, {
+      message: 'Organizations fetched successfully',
+      data,
+    });
+  } catch (error) {
+    return next(error);
+  }
+}
