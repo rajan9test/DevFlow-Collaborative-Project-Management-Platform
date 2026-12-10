@@ -30,14 +30,13 @@ import { prisma } from './config/database.js';
 import { notFound } from './middleware/not-found.js';
 import { errorHandler } from './middleware/error-handler.js';
 import { sendSuccess } from './utils/api-response.js';
+import { apiDocumentation } from './config/api-docs.js';
+import { parseClientOrigins } from './config/env.schema.js';
 
 const app = express();
 app.use(requestIdMiddleware);
 
-const allowedOrigins = (process.env.CLIENT_URL || 'http://localhost:5173')
-  .split(',')
-  .map((origin) => origin.trim())
-  .filter(Boolean);
+const allowedOrigins = parseClientOrigins(process.env.CLIENT_URL || 'http://localhost:5173');
 
 const apiLimiter = rateLimit({
   windowMs: Number(process.env.RATE_LIMIT_WINDOW_MS) || 15 * 60 * 1000,
@@ -67,6 +66,10 @@ app.use('/api', apiLimiter);
 app.get('/', (_req, res) => sendSuccess(res, {
   message: 'Welcome to DevFlow API',
   data: { service: 'DevFlow API' },
+}));
+app.get('/api/docs', (_req, res) => sendSuccess(res, {
+  message: 'API documentation loaded',
+  data: apiDocumentation,
 }));
 // Version new API routes under /api/v1 while preserving the legacy health URL.
 app.use('/api/v1/health', healthRoutes);
