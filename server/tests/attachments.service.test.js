@@ -5,7 +5,7 @@ import { createAttachmentService } from '../src/services/attachment.service.js';
 const ids = {
   orgA:'11111111-1111-4111-8111-111111111111', orgB:'22222222-2222-4222-8222-222222222222',
   taskA:'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', taskB:'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
-  userA:'55555555-5555-4555-8555-555555555555', userB:'66666666-6666-4666-8666-666666666666',
+  userA:'55555555-5555-4555-8555-555555555555', userB:'66666666-6666-4666-8666-666666666666', userC:'99999999-9999-4999-8999-999999999999',
   admin:'77777777-7777-4777-8777-777777777777',
 };
 const jpeg = Buffer.from([0xff,0xd8,0xff,0xe0,0x00,0x10,0x4a,0x46,0x49,0x46]);
@@ -21,6 +21,7 @@ function fixture({ dbCreateFails = false } = {}) {
   const memberships = new Map([
     [ids.userA+':'+ids.orgA,{userId:ids.userA,organizationId:ids.orgA,role:'MEMBER'}],
     [ids.userB+':'+ids.orgB,{userId:ids.userB,organizationId:ids.orgB,role:'MEMBER'}],
+    [ids.userC+':'+ids.orgA,{userId:ids.userC,organizationId:ids.orgA,role:'MEMBER'}],
     [ids.admin+':'+ids.orgA,{userId:ids.admin,organizationId:ids.orgA,role:'ADMIN'}],
   ]);
   const db = {
@@ -97,11 +98,15 @@ test('downloads are tenant-scoped and return original bytes',async()=>{
 test('only uploader or organization admin can delete and missing files do not block metadata cleanup',async()=>{
   const f=fixture();
   const item=await f.service.upload({taskId:ids.taskA,userId:ids.userA,file:{buffer:jpeg,mimeType:'image/jpeg',originalFilename:'avatar.jpg'}});
-  await assert.rejects(()=>f.service.deleteAttachment({attachmentId:item.id,userId:ids.admin}),e=>e.statusCode===403);
-  const removed=await f.service.deleteAttachment({attachmentId:item.id,userId:ids.userA});
+  await assert.rejects(()=>f.service.deleteAttachment({attachmentId:item.id,userId:ids.userC}),e=>e.statusCode===403);
+  const removed=await f.service.deleteAttachment({attachmentId:item.id,userId:ids.admin});
   assert.equal(removed.fileRemoved,true);
   assert.equal(f.items.size,0);
   assert.equal(f.files.size,0);
+  const second=fixture();
+  const own=await second.service.upload({taskId:ids.taskA,userId:ids.userA,file:{buffer:jpeg,mimeType:'image/jpeg',originalFilename:'avatar.jpg'}});
+  const uploaderDelete=await second.service.deleteAttachment({attachmentId:own.id,userId:ids.userA});
+  assert.equal(uploaderDelete.fileRemoved,true);
 });
 
 test('cleans up stored bytes if database metadata creation fails',async()=>{
