@@ -42,6 +42,8 @@ Server startup imports [`server/src/config/env.js`](../server/src/config/env.js)
 | `JWT_SECRET` | **Required** | At least 32 characters, no leading/trailing whitespace, `>= 8` unique characters, and no placeholder/predictable substrings (`replace_this_`, `changeme`, `password`, `qwerty`, etc.). |
 | `JWT_EXPIRES_IN` | Optional | Positive duration (`15m`, `1h`, `1d`, `7d`) or integer seconds (`3600`). Defaults to `1d`. Prefer short lifetimes (`15m`–`1d`). |
 | `RATE_LIMIT_MAX` / `RATE_LIMIT_WINDOW_MS` | Optional | Configurable `/api` rate limit in [`server/src/app.js`](../server/src/app.js) (defaults: `300` requests per `900000` ms / 15 min). |
+| `ATTACHMENT_MAX_SIZE_BYTES` | Optional | Maximum uploaded file size in bytes (default `10485760`, or 10 MiB). Enforced by the streaming multipart parser and file validator. |
+| `LOCAL_STORAGE_DIR` | Optional | Private attachment storage directory (default `server/uploads` from the server runtime). Mount persistent storage here; never expose it as a static web root.
 | `PASSWORD_RESET_URL`, `SMTP_*`, `MAIL_FROM` | Required for email reset | Configure HTTPS `PASSWORD_RESET_URL` and SMTP credentials (`SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM`) when password reset delivery is enabled. |
 
 See [`docs/ENVIRONMENT.md`](./ENVIRONMENT.md) and [`server/.env.example`](../server/.env.example) for full variable validation rules.
