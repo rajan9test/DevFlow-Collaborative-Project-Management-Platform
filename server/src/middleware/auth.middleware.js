@@ -1,5 +1,5 @@
+import 'dotenv/config';
 import { createHmac, timingSafeEqual } from 'node:crypto';
-import { env } from '../config/env.js';
 
 const unauthorized = (res) =>
   res.status(401).json({ success: false, message: 'Authentication required' });
@@ -9,7 +9,7 @@ function decodeJwtPart(part) {
 }
 
 /**
- * Verify a signed HS256 access token. The token issuer must set a user ID in "sub"
+ * Verify a signed HS256 access token. The issuer must set the user ID in "sub"
  * and an expiry in "exp" (Unix seconds).
  */
 export function verifyAccessToken(token, secret, nowSeconds = Math.floor(Date.now() / 1000)) {
@@ -47,12 +47,7 @@ export function verifyAccessToken(token, secret, nowSeconds = Math.floor(Date.no
   const expected = createHmac('sha256', secret)
     .update(`${parts[0]}.${parts[1]}`)
     .digest();
-  let actual;
-  try {
-    actual = Buffer.from(parts[2], 'base64url');
-  } catch {
-    throw new Error('Invalid access token signature');
-  }
+  const actual = Buffer.from(parts[2], 'base64url');
   if (actual.length !== expected.length || !timingSafeEqual(actual, expected)) {
     throw new Error('Invalid access token signature');
   }
@@ -60,11 +55,11 @@ export function verifyAccessToken(token, secret, nowSeconds = Math.floor(Date.no
   return payload;
 }
 
-export function createAuthenticateToken({ secret = env.jwtSecret } = {}) {
+export function createAuthenticateToken({ secret = process.env.JWT_SECRET } = {}) {
   return function authenticateToken(req, res, next) {
     const authorization = req.headers?.authorization;
     const match = typeof authorization === 'string'
-      ? authorization.match(/^Bearer\s+(\S+)$/i)
+      ? authorization.match(/^Bearer\\s+(\\S+)$/i)
       : null;
 
     if (!match) return unauthorized(res);
