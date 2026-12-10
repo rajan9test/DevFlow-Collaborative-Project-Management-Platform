@@ -268,6 +268,6 @@ test('task listing service scopes filters to authorized project and uses stable 
   assert.deepEqual(result, { items: [], total: 0 });
   assert.deepEqual(calls.findMany.where.status, { in: ['TODO', 'DONE'] });
   assert.deepEqual(calls.count.where, calls.findMany.where);
-  assert.deepEqual(calls.findMany.orderBy, [{ title: 'desc' }, { id: 'asc' }]);
+  assert.deepEqual(calls.findMany.orderBy, [{ title: 'desc' }, { createdAt: 'asc' }, { id: 'asc' }]);
   assert.equal(calls.findMany.where.projectId, ids.project);
 });
