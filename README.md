@@ -67,7 +67,7 @@ Authorization: Bearer <JWT>
 - The API verifies project access using the authenticated user's current organization membership, excludes soft-deleted tasks, and applies the same project/status scope to both rows and total count.
 - The response uses the standard success envelope and paginated `data.items` / `data.pagination`. The task response includes only the assignee's ID and name.
 
-The default order is due date ascending, then creation time ascending, with task ID as a deterministic final tie-breaker. Sorting fields are allowlisted; client-supplied Prisma field names are never used directly.
+The default order is due date ascending, then creation time ascending, with task ID as a deterministic final tie-breaker. Sorting fields are allowlisted; client-supplied Prisma field names are never used directly. For `sortBy=priority`, the database applies the canonical rank `URGENT`, `HIGH`, `MEDIUM`, `LOW` before pagination, then sorts by creation time and ID for deterministic results; `sortOrder=desc` reverses the priority rank.
 
 ## Notifications API
 Apply the server Prisma migrations before using the endpoints (`npm run db:migrate`). The notification schema is added by an additive migration after the canonical `0_init` baseline. All notification endpoints require an `Authorization: Bearer <JWT>` header. They use the shared `requireAuth` middleware, which validates HS256 tokens using `JWT_SECRET`, requires the authenticated user ID in `sub` and a future `exp` claim, and reloads the active user from the database. This repository does not yet include login/token-issuing routes, so a trusted auth provider must issue the access token.
