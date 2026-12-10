@@ -82,3 +82,72 @@ model PasswordResetToken {
 
   @@index([userId, consumedAt, expiresAt])
 }
+
+model AuditLog {
+  id             String   @id @default(uuid())
+  organizationId String
+  actorId        String?
+  action         String
+  entityType     String
+  entityId       String?
+  metadata       Json?
+  createdAt      DateTime @default(now())
+
+  @@index([organizationId, createdAt, id])
+  @@index([createdAt, id])
+  @@index([entityType, entityId])
+}
+
+model ArchivedAuditLog {
+  id                String   @id
+  organizationId    String
+  actorId           String?
+  action            String
+  entityType        String
+  entityId          String?
+  metadata          Json?
+  originalCreatedAt DateTime
+  archivedAt        DateTime @default(now())
+
+  @@index([organizationId, archivedAt, id])
+  @@index([archivedAt, id])
+  @@index([organizationId, originalCreatedAt])
+}
+
+model LegalHold {
+  id               String    @id @default(uuid())
+  organizationId   String
+  targetAuditLogId String?
+  reason           String
+  status           String    @default("ACTIVE")
+  createdById      String
+  createdAt        DateTime  @default(now())
+  releasedById     String?
+  releasedAt       DateTime?
+
+  @@index([organizationId, status, targetAuditLogId])
+  @@index([targetAuditLogId, status])
+}
+
+model RetentionRun {
+  id                    String    @id @default(uuid())
+  organizationId        String?
+  triggeredById         String?
+  mode                  String
+  dryRun                Boolean   @default(false)
+  status                String    @default("RUNNING")
+  batchSize             Int
+  retentionDays         Int
+  archiveRetentionDays  Int
+  batchesProcessed      Int       @default(0)
+  candidatesFound       Int       @default(0)
+  archivedCount         Int       @default(0)
+  purgedCount           Int       @default(0)
+  skippedDueToHoldCount Int       @default(0)
+  errorMessage          String?
+  startedAt             DateTime  @default(now())
+  completedAt           DateTime?
+
+  @@index([organizationId, startedAt])
+  @@index([status, startedAt])
+}
