@@ -15,7 +15,7 @@ RUN npm install --workspace=server --include-workspace-root=false --no-audit --n
 COPY server/prisma ./server/prisma
 COPY server/src ./server/src
 
-RUN npm run db:generate --workspace=server
+RUN DATABASE_URL=postgresql://build:build@127.0.0.1:5432/devflow?schema=public npm run db:generate --workspace=server
 RUN npm run check --workspace=server
 
 FROM builder AS migrator
