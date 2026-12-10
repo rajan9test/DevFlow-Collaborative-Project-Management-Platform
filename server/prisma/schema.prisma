@@ -28,6 +28,7 @@ model User {
   taskImportBatches   TaskImportBatch[]
   attachmentsUploaded Attachment[]         @relation("AttachmentUploader")
   notifications Notification[] @relation("NotificationRecipient")
+  timeEntries TimeEntry[]
 }
 
 model Organization {
@@ -101,6 +102,7 @@ model Task {
   deletedBy   User?     @relation("TaskDeleter", fields: [deletedById], references: [id], onDelete: SetNull)
   comments    Comment[]
   attachments Attachment[]
+  timeEntries TimeEntry[]
 
   @@index([projectId, deletedAt])
   @@index([deletedAt])
@@ -186,4 +188,21 @@ model Notification {
 
   @@index([recipientId, organizationId, createdAt])
   @@index([recipientId, organizationId, readAt])
+}
+
+model TimeEntry {
+  id              String    @id @default(uuid())
+  taskId          String
+  userId          String
+  startedAt       DateTime
+  endedAt         DateTime?
+  durationSeconds Int?
+  note            String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  task            Task      @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([taskId, startedAt])
+  @@index([userId, endedAt])
 }
