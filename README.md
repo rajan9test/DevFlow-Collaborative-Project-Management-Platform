@@ -217,3 +217,8 @@ Organization members can start and stop timers on tasks, add manual entries, and
 ## Audit log retention
 
 Organization owners and admins can inspect retention policy, retention runs, and legal holds through the organization-scoped retention API. Run a bounded maintenance pass with `npm run retention:run -w server -- --mode ARCHIVE --dry-run`; see [docs/RETENTION_POLICY.md](docs/RETENTION_POLICY.md) before enabling archival or purge in production.
+
+
+## Recovering from a page error
+
+If a page cannot render, use **Try again** to retry it or **Go back** to return to the previous browser page. The recovery screen does not display technical error details.
