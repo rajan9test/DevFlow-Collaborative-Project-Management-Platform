@@ -10,6 +10,7 @@ datasource db {
 model User {
   id                 String              @id @default(uuid())
   name               String
+  username           String?             @unique
   email              String              @unique
   passwordHash       String
   isActive           Boolean             @default(true)
@@ -19,16 +20,34 @@ model User {
   memberships        Membership[]
   tasksCreated       Task[]              @relation("TaskCreator")
   tasksAssigned      Task[]              @relation("TaskAssignee")
+  tasksDeleted       Task[]              @relation("TaskDeleter")
   passwordResetTokens PasswordResetToken[]
+  auditLogs           AuditLog[]
 }
 
 model Organization {
   id          String       @id @default(uuid())
   name        String
   slug        String       @unique
+  settings    Json         @default("{}")
   createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
   memberships Membership[]
   projects    Project[]
+  auditLogs   AuditLog[]
+}
+
+model AuditLog {
+  id             String       @id @default(uuid())
+  organizationId String
+  actorId        String
+  action         String
+  metadata       Json         @default("{}")
+  createdAt      DateTime     @default(now())
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  actor          User         @relation(fields: [actorId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, createdAt])
 }
 
 model Membership {
@@ -64,11 +83,17 @@ model Task {
   dueDate     DateTime?
   creatorId   String
   assigneeId  String?
+  deletedAt   DateTime?
+  deletedById String?
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
   project     Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
   creator     User      @relation("TaskCreator", fields: [creatorId], references: [id])
   assignee    User?     @relation("TaskAssignee", fields: [assigneeId], references: [id])
+  deletedBy   User?     @relation("TaskDeleter", fields: [deletedById], references: [id], onDelete: SetNull)
+
+  @@index([projectId, deletedAt])
+  @@index([deletedAt])
 }
 
 model PasswordResetToken {
