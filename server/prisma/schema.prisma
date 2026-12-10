@@ -18,7 +18,8 @@ model User {
   updatedAt    DateTime @updatedAt
   memberships  Membership[]
   tasksCreated Task[]   @relation("TaskCreator")
-  tasksAssigned Task[]  @relation("TaskAssignee")
+  tasksAssigned       Task[]              @relation("TaskAssignee")
+  passwordResetTokens PasswordResetToken[]
 }
 
 model Organization {
@@ -67,4 +68,17 @@ model Task {
   project     Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
   creator     User      @relation("TaskCreator", fields: [creatorId], references: [id])
   assignee    User?     @relation("TaskAssignee", fields: [assigneeId], references: [id])
+}
+
+
+model PasswordResetToken {
+  id         String    @id @default(uuid())
+  userId     String
+  tokenHash  String    @unique
+  expiresAt  DateTime
+  consumedAt DateTime?
+  createdAt  DateTime  @default(now())
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, consumedAt, expiresAt])
 }
