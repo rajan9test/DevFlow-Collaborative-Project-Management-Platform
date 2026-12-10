@@ -15,8 +15,8 @@ Node.js 20+, npm 10+, Docker Desktop (recommended).
 
 ## Quick start
 
-1. Copy `server/.env.example` to `server/.env` (see [docs/ENVIRONMENT.md](docs/ENVIRONMENT.md) for variable details and production requirements).
-2. Start PostgreSQL: `docker compose up -d`.
+1. Copy the root `.env.example` to `.env` and set a local PostgreSQL password; copy `server/.env.example` to `server/.env` and use matching database credentials (see [docs/ENVIRONMENT.md](docs/ENVIRONMENT.md)).
+2. Start PostgreSQL only: `docker compose up -d postgres`.
 3. Install dependencies: `npm install`.
 4. Generate Prisma client and migrate: `npm run db:generate && npm run db:migrate`.
 5. Start both apps: `npm run dev`.
@@ -62,3 +62,97 @@ student.
 
 This repository contains the initial working foundation. Features are intentionally divided into
 GitHub issues for student implementation.
+
+## Running DevFlow with Docker
+
+Docker Compose can run PostgreSQL, the Express API, and the React frontend as a connected stack.
+
+### Prerequisites
+
+- Docker Desktop or Docker Engine
+- Docker Compose v2
+
+### Environment setup
+
+Copy the root example file and set a strong JWT secret (at least 32 characters) and a PostgreSQL
+password. Use URL-safe characters in the database password because Compose builds the database URL.
+
+```bash
+cp .env.example .env
+```
+
+Never commit the generated `.env` file. The Docker build context excludes environment files and
+local secrets.
+
+### Build and start
+
+```bash
+docker compose up --build -d --wait
+```
+
+The startup order is deliberate:
+
+1. PostgreSQL starts and must pass its readiness check.
+2. The one-shot `migrate` service runs `prisma migrate deploy` against the committed migration
+   history.
+3. The API starts only after migrations complete successfully.
+4. The frontend starts only after the API health check passes.
+
+The Dockerfiles install workspace dependencies during the image build; they do not require a
+committed root `package-lock.json`. Do not use `prisma db push` or generate migrations at runtime.
+
+### Application URLs
+
+| Service | URL |
+| --- | --- |
+| Frontend | http://localhost:8080 |
+| Express API | http://localhost:5000 |
+| API health | http://localhost:5000/api/health |
+| Versioned API health | http://localhost:5000/api/v1/health |
+| Frontend health | http://localhost:8080/health |
+| Proxied API health | http://localhost:8080/api/health |
+
+The PostgreSQL and direct API ports are bound to localhost. The frontend port is published for
+browser access; configure the host port with `FRONTEND_PORT`.
+
+### Run the containers individually
+
+```bash
+docker build -f server/Dockerfile -t devflow-api .
+docker build -f client/Dockerfile -t devflow-frontend .
+```
+
+### Validate the deployment
+
+Check Compose configuration:
+
+```bash
+docker compose config --quiet
+```
+
+On Windows PowerShell, run the end-to-end smoke test:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/docker-smoke-test.ps1
+```
+
+### Logs and shutdown
+
+```bash
+docker compose ps
+docker compose logs -f
+docker compose logs migrate
+docker compose down
+```
+
+PostgreSQL data is stored in the named `devflow_pgdata` volume and is preserved by
+`docker compose down`. Do not use `docker compose down -v` unless you intentionally want to
+delete the database volume.
+
+### Existing databases
+
+If tables already exist but Prisma migration history has not been recorded, verify that the live
+schema exactly matches the canonical baseline before marking it applied. A maintainer may then run
+`npx prisma migrate resolve --applied 0_init` from the server workspace. Never mark an
+incompatible schema as applied, reset production data, or delete migration records blindly.
+
