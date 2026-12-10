@@ -212,3 +212,8 @@ incompatible schema as applied, reset production data, or delete migration recor
 ## Time tracking API
 
 Organization members can start and stop timers on tasks, add manual entries, and view task and project totals under `/api/v1/organizations/:organizationId`. Authors edit their own entries; organization owners and admins can correct any entry. See [docs/TIME_TRACKING.md](docs/TIME_TRACKING.md) for endpoints, validation rules, and tests.
+
+
+## Recovering from a page error
+
+If a page cannot render, use **Try again** to retry it or **Go back** to return to the previous browser page. The recovery screen does not display technical error details.
