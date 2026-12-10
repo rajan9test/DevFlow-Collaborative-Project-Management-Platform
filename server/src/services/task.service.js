@@ -48,7 +48,7 @@ export async function listProjectTasks(
   const [items, total] = await Promise.all([
     db.task.findMany({
       where, skip, take,
-      orderBy: [{ [sortBy]: sortOrder }, { id: 'asc' }],
+      orderBy: [{ [sortBy]: sortOrder }, ...(sortBy === 'createdAt' ? [] : [{ createdAt: 'asc' }]), { id: 'asc' }],
       select: {
         id: true, projectId: true, title: true, description: true,
         status: true, priority: true, dueDate: true, creatorId: true, assigneeId: true,
