@@ -18,6 +18,7 @@ import attachmentRoutes from './routes/attachment.routes.js';
 import { createNotificationsRouter } from './routes/notifications.routes.js';
 import timeEntryRoutes from './routes/time-entry.routes.js';
 import retentionRoutes from './routes/retention.routes.js';
+import calendarRoutes from './routes/calendar.routes.js';
 import { prisma } from './config/database.js';
 import { notFound } from './middleware/not-found.js';
 import { errorHandler } from './middleware/error-handler.js';
@@ -62,6 +63,7 @@ app.get('/', (_req, res) => sendSuccess(res, {
 }));
 // Version new API routes under /api/v1 while preserving the legacy health URL.
 app.use('/api/v1/health', healthRoutes);
+app.use('/api/v1/calendar', calendarRoutes);
 app.use('/api/v1/auth', passwordResetRoutes);
 app.use('/api/v1/auth', registrationRoutes);
 app.use('/api/v1/organizations/:organizationId', timeEntryRoutes);
