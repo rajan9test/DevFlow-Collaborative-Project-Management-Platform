@@ -18,8 +18,16 @@ export default function TaskCommentsPanel({ taskId, currentUserId, canModerate =
 
   const loadComments = useCallback(async (requestedPage, signal) => {
     const response = await listTaskComments(taskId, { page: requestedPage, limit: 20, signal });
+    const nextPagination = response.data?.pagination || {
+      page: requestedPage, totalPages: 0, hasNextPage: false, hasPrevPage: false,
+    };
+    const lastPage = Math.max(1, nextPagination.totalPages || 0);
+    if (requestedPage > lastPage) {
+      setPage(lastPage);
+      return;
+    }
     setItems(response.data?.items || []);
-    setPagination(response.data?.pagination || { page: requestedPage, totalPages: 0, hasNextPage: false, hasPrevPage: false });
+    setPagination(nextPagination);
   }, [taskId]);
 
   useEffect(() => {
