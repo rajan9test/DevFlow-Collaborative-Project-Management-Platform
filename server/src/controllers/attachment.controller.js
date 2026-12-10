@@ -17,6 +17,7 @@ export function createAttachmentController(service = attachmentService, { maxSiz
         const { file } = await parseMultipartUpload(req, maxSizeBytes);
         const data = await service.upload({
           taskId: req.validated.params.taskId,
+          organizationId: req.validated.params.organizationId,
           userId: req.user.id,
           file,
         });
@@ -25,10 +26,9 @@ export function createAttachmentController(service = attachmentService, { maxSiz
     },
     list: async (req, res, next) => {
       try {
-        const data = await service.listTaskAttachments({
-          taskId: req.validated.params.taskId,
-          userId: req.user.id,
-        });
+        const data = req.validated.params.taskId
+          ? await service.listTaskAttachments({ taskId: req.validated.params.taskId, userId: req.user.id })
+          : await service.listOrganizationAttachments({ organizationId: req.validated.params.organizationId, userId: req.user.id });
         return sendSuccess(res, { message: 'Attachments fetched successfully', data });
       } catch (error) { return next(error); }
     },
