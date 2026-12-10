@@ -1,6 +1,7 @@
 import { prisma as defaultPrisma } from '../config/database.js';
 import { projectAccessWhere } from './project.service.js';
 import { createHttpError } from '../utils/http-error.js';
+import { TASK_STATUSES } from './task-status.service.js';
 
 const ELEVATED_ROLES = new Set(['OWNER', 'ADMIN']);
 
@@ -12,7 +13,7 @@ function httpError(statusCode, message, code) {
 }
 
 export async function listProjectTasks(
-  { projectId, userId, skip = 0, take = 20 },
+  { projectId, userId, skip = 0, take = 20, statuses = [], sortBy = 'dueDate', sortOrder = 'asc' },
   db = defaultPrisma,
 ) {
   if (typeof userId !== 'string' || userId.trim().length === 0) {
@@ -20,6 +21,14 @@ export async function listProjectTasks(
   }
   if (!Number.isInteger(skip) || skip < 0 || !Number.isInteger(take) || take < 1 || take > 100) {
     throw createHttpError(400, 'INVALID_PAGINATION', 'Invalid pagination parameters');
+  }
+
+  const sortableFields = new Set(['createdAt', 'updatedAt', 'dueDate', 'priority', 'title', 'status']);
+  if (!Array.isArray(statuses) || statuses.some((status) => !TASK_STATUSES.includes(status))) {
+    throw createHttpError(400, 'INVALID_TASK_STATUS_FILTER', 'One or more task statuses are invalid');
+  }
+  if (!sortableFields.has(sortBy) || !['asc', 'desc'].includes(sortOrder)) {
+    throw createHttpError(400, 'INVALID_TASK_SORT', 'Invalid task sort options');
   }
 
   const project = await db.project.findFirst({
@@ -34,11 +43,12 @@ export async function listProjectTasks(
     projectId: project.id,
     deletedAt: null,
     project: { organization: { memberships: { some: { userId } } } },
+    ...(statuses.length ? { status: { in: statuses } } : {}),
   };
   const [items, total] = await Promise.all([
     db.task.findMany({
       where, skip, take,
-      orderBy: [{ dueDate: 'asc' }, { createdAt: 'asc' }],
+      orderBy: [{ [sortBy]: sortOrder }, { id: 'asc' }],
       select: {
         id: true, projectId: true, title: true, description: true,
         status: true, priority: true, dueDate: true, creatorId: true, assigneeId: true,
