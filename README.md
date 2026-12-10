@@ -52,6 +52,23 @@ Run `npm install` after pulling changes so the root development tools are instal
 Generated output, dependencies, coverage reports and Prisma migrations are excluded from formatting
 and linting where appropriate.
 
+## Project task listing API
+
+List tasks for a project with authenticated, organization-scoped access:
+
+```http
+GET /api/v1/projects/:projectId/tasks?page=1&limit=20&sortBy=dueDate&sortOrder=asc&status=TODO,IN_PROGRESS
+Authorization: Bearer <JWT>
+```
+
+- `page` is one-based; `limit` defaults to 100 and is capped at 100.
+- `sortBy` accepts `createdAt`, `updatedAt`, `dueDate`, `priority`, `title`, or `status`; `sortOrder` is `asc` or `desc`.
+- `status` is an optional comma-separated list of the canonical task statuses: `TODO`, `IN_PROGRESS`, `IN_REVIEW`, `DONE`, and `BLOCKED`. Duplicate values are removed; empty or unknown values are rejected.
+- The API verifies project access using the authenticated user's current organization membership, excludes soft-deleted tasks, and applies the same project/status scope to both rows and total count.
+- The response uses the standard success envelope and paginated `data.items` / `data.pagination`. The task response includes only the assignee's ID and name.
+
+The default order is due date ascending, then creation time ascending, with task ID as a deterministic final tie-breaker. Sorting fields are allowlisted; client-supplied Prisma field names are never used directly.
+
 ## Notifications API
 Apply the server Prisma migrations before using the endpoints (`npm run db:migrate`). The notification schema is added by an additive migration after the canonical `0_init` baseline. All notification endpoints require an `Authorization: Bearer <JWT>` header. They use the shared `requireAuth` middleware, which validates HS256 tokens using `JWT_SECRET`, requires the authenticated user ID in `sub` and a future `exp` claim, and reloads the active user from the database. This repository does not yet include login/token-issuing routes, so a trusted auth provider must issue the access token.
 
