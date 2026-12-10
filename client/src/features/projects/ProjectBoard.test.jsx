@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import ProjectBoard from './ProjectBoard.jsx';
 import { updateTaskStatus } from './projectService.js';
@@ -36,7 +37,7 @@ describe('ProjectBoard task movement', () => {
   });
 
   it('renders all canonical task workflow columns', () => {
-    render(<ProjectBoard project={sampleProject()} />);
+    render(<MemoryRouter><ProjectBoard project={sampleProject()} /></MemoryRouter>);
 
     for (const name of ['To do', 'In progress', 'In review', 'Blocked', 'Done']) {
       expect(screen.getByRole('region', { name })).toBeInTheDocument();
@@ -44,7 +45,7 @@ describe('ProjectBoard task movement', () => {
   });
 
   it('moves a task with the keyboard only along a valid transition', async () => {
-    render(<ProjectBoard project={sampleProject()} onRefresh={vi.fn()} />);
+    render(<MemoryRouter><ProjectBoard project={sampleProject()} onRefresh={vi.fn()} /></MemoryRouter>);
 
     const taskButton = screen.getByRole('button', { name: 'Open task Build the board' });
     fireEvent.keyDown(taskButton, { key: 'ArrowRight' });
@@ -106,7 +107,7 @@ describe('ProjectBoard task movement', () => {
   });
 
   it('disables task creation and movement for archived projects', () => {
-    render(<ProjectBoard project={sampleProject({ status: 'Archived' })} />);
+    render(<MemoryRouter><ProjectBoard project={sampleProject({ status: 'Archived' })} /></MemoryRouter>);
 
     expect(screen.getByRole('button', { name: '+ New task' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Move to In progress' })).toBeDisabled();
