@@ -13,9 +13,25 @@ const getSystemTheme = () => {
   return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
 };
 
+const readPreference = () => {
+  try {
+    return window.localStorage.getItem('devflow-theme');
+  } catch {
+    return null;
+  }
+};
+
+const persistPreference = (value) => {
+  try {
+    window.localStorage.setItem('devflow-theme', value);
+  } catch {
+    // Theme switching still works when browser storage is unavailable.
+  }
+};
+
 const getPreference = () => {
   if (typeof window === 'undefined') return 'system';
-  const saved = window.localStorage.getItem('devflow-theme');
+  const saved = readPreference();
 
   return ['light', 'dark', 'system'].includes(saved)
     ? saved
@@ -44,11 +60,13 @@ export function ThemeProvider({ children }) {
 
     updateTheme();
 
-    mediaQuery.addEventListener?.('change', updateTheme);
+    if (mediaQuery.addEventListener) {
+      mediaQuery.addEventListener('change', updateTheme);
+      return () => mediaQuery.removeEventListener('change', updateTheme);
+    }
 
-    return () => {
-      mediaQuery.removeEventListener?.('change', updateTheme);
-    };
+    mediaQuery.addListener?.(updateTheme);
+    return () => mediaQuery.removeListener?.(updateTheme);
   }, [preference]);
 
   useEffect(() => {
@@ -61,7 +79,7 @@ export function ThemeProvider({ children }) {
     }
 
     setPreference(newTheme);
-    window.localStorage.setItem('devflow-theme', newTheme);
+    persistPreference(newTheme);
 
     setTheme(
       newTheme === 'system' ? getSystemTheme() : newTheme
