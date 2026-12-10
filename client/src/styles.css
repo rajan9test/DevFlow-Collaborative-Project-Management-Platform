@@ -116,7 +116,7 @@ button:focus-visible { outline: 2px solid var(--mint); outline-offset: 4px; }
 .error-fallback__secondary{background:transparent;color:#e5e7eb}
 @media(max-width:480px){.error-fallback{padding:16px}.error-fallback__actions{flex-direction:column}.error-fallback__actions button{width:100%}}
 .app-shell { display: flex; min-height: 100vh; flex-direction: column; background: var(--bg); }
-.topbar { position: sticky; top: 0; z-index: 20; display: flex; min-height: 72px; align-items: center; gap: 25px; padding: 0 max(28px, calc((100% - 1200px) / 2)); border-bottom: 1px solid var(--line); background: rgba(11, 13, 20, .92); backdrop-filter: blur(16px); }
+.topbar { position: sticky; top: 0; z-index: 20; display: flex; min-height: 72px; align-items: center; gap: 25px; padding: 0 max(28px, calc((100% - 1200px) / 2)); border-bottom: 1px solid var(--line); background: var(--surface); backdrop-filter: blur(16px); }
 .topbar .brand { color: var(--text); }
 .topbar-nav { display: flex; align-self: stretch; align-items: center; gap: 8px; }
 .topbar-nav a { display: inline-flex; height: 100%; align-items: center; padding: 0 13px; border-bottom: 2px solid transparent; color: var(--muted); font-size: 13px; font-weight: 600; }
