@@ -1,6 +1,8 @@
 import { z } from 'zod';
 
 const VALID_NODE_ENVS = ['development', 'test', 'production'];
+const VALID_EMAIL_PROVIDERS = ['smtp', 'fake'];
+const HEADER_INJECTION_RE = /[\r\n\0]/;
 const DURATION_PATTERN = /^[1-9]\d*[smhdw]?$/;
 const MAX_RETENTION_DAYS = 36500;
 const MAX_RETENTION_BATCH_SIZE = 1000;
@@ -164,6 +166,99 @@ function mapRetentionConfig(data) {
   };
 }
 
+function buildEmailSchemaShape() {
+  return {
+    EMAIL_PROVIDER: z
+      .string()
+      .default('smtp')
+      .transform((val) => val.trim().toLowerCase())
+      .refine((val) => VALID_EMAIL_PROVIDERS.includes(val), {
+        message: `must be one of: ${VALID_EMAIL_PROVIDERS.join(', ')}`,
+      }),
+    MAIL_FROM: z
+      .string()
+      .optional()
+      .refine((val) => val === undefined || !HEADER_INJECTION_RE.test(val), {
+        message: 'must not contain line breaks or control characters',
+      }),
+    SMTP_HOST: z
+      .string()
+      .optional()
+      .refine((val) => val === undefined || !HEADER_INJECTION_RE.test(val), {
+        message: 'must not contain line breaks or control characters',
+      }),
+    SMTP_PORT: positiveBoundedIntSchema(587, 65535),
+    SMTP_SECURE: booleanStringSchema(false),
+    SMTP_USER: z
+      .string()
+      .optional()
+      .refine((val) => val === undefined || !HEADER_INJECTION_RE.test(val), {
+        message: 'must not contain line breaks or control characters',
+      }),
+    SMTP_PASSWORD: z.string().optional(),
+    PASSWORD_RESET_URL: z
+      .string()
+      .optional()
+      .refine((val) => val === undefined || isValidHttpUrl(val), {
+        message: 'must be a valid http:// or https:// URL',
+      }),
+  };
+}
+
+function normalizeEmailInput(rawEnv) {
+  return {
+    EMAIL_PROVIDER: emptyToUndefined(rawEnv.EMAIL_PROVIDER),
+    MAIL_FROM: emptyToUndefined(rawEnv.MAIL_FROM),
+    SMTP_HOST: emptyToUndefined(rawEnv.SMTP_HOST),
+    SMTP_PORT: emptyToUndefined(rawEnv.SMTP_PORT),
+    SMTP_SECURE: emptyToUndefined(rawEnv.SMTP_SECURE),
+    SMTP_USER: emptyToUndefined(rawEnv.SMTP_USER),
+    SMTP_PASSWORD:
+      typeof rawEnv.SMTP_PASSWORD === 'string' && rawEnv.SMTP_PASSWORD.length === 0
+        ? undefined
+        : rawEnv.SMTP_PASSWORD,
+    PASSWORD_RESET_URL: emptyToUndefined(rawEnv.PASSWORD_RESET_URL),
+  };
+}
+
+function applyEmailSuperRefine(data, ctx, isProduction = false) {
+  const hasUser = Boolean(data.SMTP_USER);
+  const hasPassword = Boolean(data.SMTP_PASSWORD);
+  if (hasUser !== hasPassword) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: [hasUser ? 'SMTP_PASSWORD' : 'SMTP_USER'],
+      message: 'SMTP_USER and SMTP_PASSWORD must be configured together',
+    });
+  }
+
+  if (isProduction && data.PASSWORD_RESET_URL) {
+    const parsed = new URL(data.PASSWORD_RESET_URL);
+    if (parsed.protocol !== 'https:') {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['PASSWORD_RESET_URL'],
+        message: 'must use https:// in production',
+      });
+    }
+  }
+}
+
+function mapEmailConfig(data) {
+  return {
+    provider: data.EMAIL_PROVIDER,
+    from: data.MAIL_FROM ?? null,
+    smtp: {
+      host: data.SMTP_HOST ?? null,
+      port: data.SMTP_PORT,
+      secure: data.SMTP_SECURE,
+      user: data.SMTP_USER ?? null,
+      password: data.SMTP_PASSWORD ?? null,
+    },
+    passwordResetUrl: data.PASSWORD_RESET_URL ?? null,
+  };
+}
+
 function formatEnvValidationError(issues) {
   // Format strictly as "<VAR_NAME>: <reason>" so secret values are never echoed.
   const seen = new Set();
@@ -202,6 +297,23 @@ export function getRetentionConfig(rawEnv = process.env) {
 }
 
 /**
+ * Validates and normalizes email provider environment variables without exposing secrets.
+ */
+export function getEmailConfig(rawEnv = process.env) {
+  const isProduction = emptyToUndefined(rawEnv.NODE_ENV) === 'production';
+  const schema = z
+    .object(buildEmailSchemaShape())
+    .superRefine((data, ctx) => applyEmailSuperRefine(data, ctx, isProduction));
+  const result = schema.safeParse(normalizeEmailInput(rawEnv));
+
+  if (!result.success) {
+    throw formatEnvValidationError(result.error.issues);
+  }
+
+  return mapEmailConfig(result.data);
+}
+
+/**
  * Validates and normalizes server environment variables without exposing secret values.
  * @param {Record<string, string | undefined>} [rawEnv=process.env]
  * @returns {{
@@ -232,6 +344,7 @@ export function validateEnv(rawEnv = process.env) {
         : rawEnv.JWT_SECRET,
     JWT_EXPIRES_IN: emptyToUndefined(rawEnv.JWT_EXPIRES_IN),
     ...normalizeRetentionInput(rawEnv),
+    ...normalizeEmailInput(rawEnv),
   };
 
   const isProduction = normalizedInput.NODE_ENV === 'production';
@@ -320,6 +433,9 @@ export function validateEnv(rawEnv = process.env) {
       })
       .transform((val) => val.trim()),
     ...buildRetentionSchemaShape(),
+    ...buildEmailSchemaShape(),
+  }).superRefine((data, ctx) => {
+    applyEmailSuperRefine(data, ctx, isProduction);
   });
 
   const result = schema.safeParse(normalizedInput);
@@ -336,5 +452,6 @@ export function validateEnv(rawEnv = process.env) {
     jwtSecret: result.data.JWT_SECRET,
     jwtExpiresIn: result.data.JWT_EXPIRES_IN,
     auditRetention: mapRetentionConfig(result.data),
+    email: mapEmailConfig(result.data),
   };
 }

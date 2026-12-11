@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import dotenv from 'dotenv';
-import { getRetentionConfig, validateEnv } from '../src/config/env.schema.js';
+import { getEmailConfig, getRetentionConfig, validateEnv } from '../src/config/env.schema.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const VALID_SECRET = '9f8e7d6c5b4a39281726354453627180abcdef1234567890';
@@ -34,6 +34,18 @@ test('validateEnv applies safe local defaults when optional variables are omitte
       maxBatchesPerRun: 100,
       dryRun: false,
     },
+    email: {
+      provider: 'smtp',
+      from: null,
+      smtp: {
+        host: null,
+        port: 587,
+        secure: false,
+        user: null,
+        password: null,
+      },
+      passwordResetUrl: null,
+    },
   });
 });
 
@@ -60,6 +72,18 @@ test('validateEnv accepts explicit valid configuration values and boundary ports
       batchSize: 100,
       maxBatchesPerRun: 100,
       dryRun: false,
+    },
+    email: {
+      provider: 'smtp',
+      from: null,
+      smtp: {
+        host: null,
+        port: 587,
+        secure: false,
+        user: null,
+        password: null,
+      },
+      passwordResetUrl: null,
     },
   });
 
@@ -375,5 +399,87 @@ test('getRetentionConfig and validateEnv support configurable retention bounds a
       assert.match(err.message, /AUDIT_RETENTION_DRY_RUN:/);
       return true;
     }
+  );
+});
+
+test('getEmailConfig and validateEnv validate email settings without exposing secrets', () => {
+  assert.deepEqual(getEmailConfig({}), {
+    provider: 'smtp',
+    from: null,
+    smtp: {
+      host: null,
+      port: 587,
+      secure: false,
+      user: null,
+      password: null,
+    },
+    passwordResetUrl: null,
+  });
+
+  const configured = validateEnv({
+    DATABASE_URL: LOCAL_DB_URL,
+    JWT_SECRET: VALID_SECRET,
+    EMAIL_PROVIDER: 'FAKE',
+    MAIL_FROM: 'DevFlow <no-reply@devflow.test>',
+    SMTP_HOST: 'smtp.example.com',
+    SMTP_PORT: '465',
+    SMTP_SECURE: 'true',
+    SMTP_USER: 'mailer',
+    SMTP_PASSWORD: 'secret-smtp-password',
+    PASSWORD_RESET_URL: 'https://app.devflow.test/reset',
+  });
+
+  assert.deepEqual(configured.email, {
+    provider: 'fake',
+    from: 'DevFlow <no-reply@devflow.test>',
+    smtp: {
+      host: 'smtp.example.com',
+      port: 465,
+      secure: true,
+      user: 'mailer',
+      password: 'secret-smtp-password',
+    },
+    passwordResetUrl: 'https://app.devflow.test/reset',
+  });
+
+  assert.throws(
+    () =>
+      getEmailConfig({
+        EMAIL_PROVIDER: 'sendgrid',
+        SMTP_PORT: '70000',
+        SMTP_SECURE: 'maybe',
+        PASSWORD_RESET_URL: 'ftp://bad.example.com',
+      }),
+    (err) => {
+      assert.match(err.message, /EMAIL_PROVIDER:/);
+      assert.match(err.message, /SMTP_PORT:/);
+      assert.match(err.message, /SMTP_SECURE:/);
+      assert.match(err.message, /PASSWORD_RESET_URL:/);
+      return true;
+    },
+  );
+
+  assert.throws(
+    () =>
+      getEmailConfig({
+        SMTP_PASSWORD: 'do-not-leak-this-password',
+      }),
+    (err) => {
+      assert.match(err.message, /SMTP_USER:/);
+      assert.equal(err.message.includes('do-not-leak-this-password'), false);
+      return true;
+    },
+  );
+
+  assert.throws(
+    () =>
+      getEmailConfig({
+        NODE_ENV: 'production',
+        PASSWORD_RESET_URL: 'http://app.example.com/reset',
+      }),
+    (err) => {
+      assert.match(err.message, /PASSWORD_RESET_URL: must use https:\/\/ in production/);
+      return true;
+    },
   );
 });

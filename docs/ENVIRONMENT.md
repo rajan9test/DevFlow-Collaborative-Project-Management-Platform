@@ -31,6 +31,13 @@ DevFlow validates all server environment variables at startup in [`server/src/co
 | `JWT_SECRET` | **Required** | At least 32 characters, no leading/trailing whitespace, high entropy (>= 8 unique characters), no predictable words (`changeme`, `password`, `qwerty`, etc.) | Placeholder in `server/.env.example` (replace before production) | Must be a unique, cryptographically random secret (>= 32 chars) and **must not** use the `replace_this_...` placeholder | [`env.schema.js`](../server/src/config/env.schema.js) |
 | `TEST_DATABASE_URL` | Tests only | PostgreSQL connection URL with all migrations applied | Unset (integration tests are skipped) | Never set in production; integration tests create and delete rows | [`time-entry.integration.test.js`](../server/test/time-entry.integration.test.js) |
 | `JWT_EXPIRES_IN` | Optional | Positive duration (`15m`, `1h`, `1d`, `7d`) or positive integer seconds (`3600`) | `'1d'` | Use a short-lived token lifetime appropriate for your session policy (e.g. `15m`–`1d`) | [`env.schema.js`](../server/src/config/env.schema.js) |
+| `EMAIL_PROVIDER` | Optional | `'smtp'` or `'fake'` | `'smtp'` | Use `'smtp'` in production | [`env.schema.js`](../server/src/config/env.schema.js), [`email.service.js`](../server/src/services/email.service.js) |
+| `MAIL_FROM` | Optional (required to send email) | Non-empty sender address without line breaks | Unset | Set to a verified sender address (e.g. `DevFlow <no-reply@example.com>`) | [`email.service.js`](../server/src/services/email.service.js) |
+| `SMTP_HOST` | Optional (required for SMTP) | Hostname without line breaks | Unset | Set to your SMTP relay host | [`smtp.provider.js`](../server/src/email/providers/smtp.provider.js) |
+| `SMTP_PORT` | Optional | Integer between `1` and `65535` | `587` | Match your SMTP provider port (`465` or `587`) | [`smtp.provider.js`](../server/src/email/providers/smtp.provider.js) |
+| `SMTP_SECURE` | Optional | `'true'` or `'false'` | `'false'` | `'true'` for implicit TLS (port `465`), `'false'` for STARTTLS | [`smtp.provider.js`](../server/src/email/providers/smtp.provider.js) |
+| `SMTP_USER` / `SMTP_PASSWORD` | Optional (must be paired) | Both set or both unset; never logged | Unset | Set dedicated SMTP credentials in secret manager | [`smtp.provider.js`](../server/src/email/providers/smtp.provider.js) |
+| `PASSWORD_RESET_URL` | Optional | Valid `http://` or `https://` URL | `CLIENT_URL/reset-password` | Must use `https://` in production if explicitly set | [`password-reset.service.js`](../server/src/services/password-reset.service.js) |
 
 ---
 
