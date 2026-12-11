@@ -30,6 +30,11 @@ test('GET /api/docs describes mounted API modules without exposing environment c
   assert.equal(payload.data.basePath, '/api');
   assert.ok(payload.data.modules.some((module) => module.name === 'Users' && module.paths.includes('/api/v1/users')));
   assert.ok(payload.data.modules.some((module) => module.name === 'Task import' && module.paths.includes('/api/v1')));
+  assert.ok(payload.data.modules.some((module) => (
+    module.name === 'Milestones' &&
+    module.paths.includes('/api/v1/projects/:projectId/milestones') &&
+    module.paths.includes('/api/projects/:projectId/milestones')
+  )));
   assert.ok(payload.data.conventions.authentication);
   assert.equal(JSON.stringify(payload).includes(process.env.DATABASE_URL), false);
   assert.equal(JSON.stringify(payload).includes(process.env.JWT_SECRET), false);

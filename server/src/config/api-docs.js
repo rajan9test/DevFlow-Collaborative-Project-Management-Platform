@@ -20,6 +20,7 @@ export const apiDocumentation = Object.freeze({
     { name: 'Organizations', paths: ['/api/v1/organizations', '/api/organizations'], description: 'Organization membership, settings, and mentions.' },
     { name: 'Organization projects', paths: ['/api/v1/organizations/:organizationId/projects'], description: 'Project operations scoped to an organization.' },
     { name: 'Projects', paths: ['/api/v1/projects', '/api/projects'], description: 'Project creation and project read operations.' },
+    { name: 'Milestones', paths: ['/api/v1/projects/:projectId/milestones', '/api/projects/:projectId/milestones'], description: 'Project-scoped milestone CRUD operations.' },
     { name: 'Tasks', paths: ['/api/v1/tasks', '/api/tasks', '/api/v1/projects/:projectId/tasks', '/api/projects/:projectId/tasks'], description: 'Task operations and project-scoped task routes.' },
     { name: 'Comments', paths: ['/api/v1', '/api'], description: 'Comment routes mounted at the versioned and legacy API roots.' },
     { name: 'Task import', paths: ['/api/v1', '/api'], description: 'Task import routes mounted at the versioned and legacy API roots.' },
