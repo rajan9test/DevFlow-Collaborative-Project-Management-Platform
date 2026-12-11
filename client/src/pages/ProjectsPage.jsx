@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { useOptionalPreferences } from '../context/usePreferences.js';
 import { ApiError, getStoredToken } from '../lib/api.js';
 import { getAllOrganizationProjects, getOrganizations } from '../features/projects/projectListApi.js';
+import { formatDate } from '../utils/dateTime.js';
 import './ProjectsPage.css';
 
-function ProjectCard({ project }) {
+function ProjectCard({ project, preferences }) {
   return (
     <article className="projects-card">
       <div className="projects-card-heading">
@@ -12,7 +14,7 @@ function ProjectCard({ project }) {
         <span className={`projects-status projects-status-${String(project.status || 'unknown').toLowerCase()}`}>{String(project.status || 'Unknown').replaceAll('_', ' ')}</span>
       </div>
       <p>{project.description || 'No description added yet.'}</p>
-      {project.createdAt && <time dateTime={project.createdAt}>Created {new Date(project.createdAt).toLocaleDateString()}</time>}
+      {project.createdAt && <time dateTime={project.createdAt}>Created {formatDate(project.createdAt, preferences)}</time>}
       <div className="projects-card-actions">
         <Link to={`/projects/${project.id}`}>Overview</Link>
         <Link to={`/projects/${project.id}/board`}>Open board</Link>
@@ -23,6 +25,7 @@ function ProjectCard({ project }) {
 
 export default function ProjectsPage() {
   const navigate = useNavigate();
+  const preferences = useOptionalPreferences();
   const [organizations, setOrganizations] = useState([]);
   const [organizationId, setOrganizationId] = useState('');
   const [projects, setProjects] = useState([]);
@@ -104,7 +107,7 @@ export default function ProjectsPage() {
       )}
       {!loadingProjects && !error && projects.length > 0 && (
         <section className="projects-grid" aria-label="Projects">
-          {projects.map((project) => <ProjectCard key={project.id} project={project} />)}
+          {projects.map((project) => <ProjectCard key={project.id} project={project} preferences={preferences} />)}
         </section>
       )}
     </main>

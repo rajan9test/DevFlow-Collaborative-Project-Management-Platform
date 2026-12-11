@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useOptionalPreferences } from '../../context/usePreferences.js';
+import { formatDate } from '../../utils/dateTime.js';
 import {
   deleteTaskAttachment, downloadTaskAttachment, listTaskAttachments, uploadTaskAttachment,
 } from './api.js';
@@ -14,6 +16,7 @@ function formatBytes(bytes) {
 }
 
 export default function TaskAttachments({ taskId }) {
+  const preferences = useOptionalPreferences();
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
@@ -115,7 +118,7 @@ export default function TaskAttachments({ taskId }) {
               <span className="attachment-file-icon" aria-hidden="true">↗</span>
               <span className="attachment-file-info">
                 <strong>{item.originalName}</strong>
-                <small>{formatBytes(item.size)} · {new Date(item.createdAt).toLocaleDateString()}</small>
+                <small>{formatBytes(item.size)} · {formatDate(item.createdAt, preferences)}</small>
               </span>
               <button type="button" onClick={() => handleDownload(item)} disabled={busyId === item.id}>
                 Download

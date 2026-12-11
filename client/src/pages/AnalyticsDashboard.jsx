@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { useOptionalPreferences } from '../context/usePreferences.js';
 import { ApiError, getStoredToken } from '../lib/api.js';
 import { getOrganizations } from '../features/onboarding/api.js';
 import { getOrganizationAnalyticsSummary } from '../features/analytics/analyticsApi.js';
+import { formatDateTime, formatWeekdayOnly } from '../utils/dateTime.js';
 import './AnalyticsDashboard.css';
 
 function Metric({ label, value, detail }) {
@@ -20,7 +22,7 @@ function StatusBreakdown({ items }) {
   ))}</ul>;
 }
 
-function WeeklyActivity({ items }) {
+function WeeklyActivity({ items, preferences }) {
   const max = Math.max(1, ...items.flatMap((item) => [item.created, item.completed]));
   return <div className="analytics-weekly" role="img" aria-label="Daily tasks created and completed during the last seven days">
     {items.map((item) => (
@@ -29,7 +31,7 @@ function WeeklyActivity({ items }) {
           <span title={`${item.created} created`} style={{ height: `${Math.max(3, (item.created / max) * 100)}%` }} />
           <span title={`${item.completed} completed`} style={{ height: `${Math.max(3, (item.completed / max) * 100)}%` }} />
         </div>
-        <small>{new Date(`${item.date}T12:00:00`).toLocaleDateString(undefined, { weekday: 'short' })}</small>
+        <small>{formatWeekdayOnly(item.date, preferences)}</small>
       </div>
     ))}
     <div className="analytics-chart-legend"><span>Created</span><span>Completed</span></div>
@@ -38,6 +40,7 @@ function WeeklyActivity({ items }) {
 
 export default function AnalyticsDashboard() {
   const navigate = useNavigate();
+  const preferences = useOptionalPreferences();
   const [organizations, setOrganizations] = useState([]);
   const [organizationId, setOrganizationId] = useState('');
   const [summary, setSummary] = useState(null);
@@ -121,7 +124,7 @@ export default function AnalyticsDashboard() {
           </section>
           <section className="analytics-grid">
             <article className="analytics-panel"><h2>Task status</h2><StatusBreakdown items={summary.taskStatuses || []} /></article>
-            <article className="analytics-panel"><h2>Weekly activity</h2><WeeklyActivity items={summary.weeklyActivity || []} /></article>
+            <article className="analytics-panel"><h2>Weekly activity</h2><WeeklyActivity items={summary.weeklyActivity || []} preferences={preferences} /></article>
           </section>
           <section className="analytics-panel"><h2>Project progress</h2>
             {summary.projects?.length ? <ul className="analytics-projects">{summary.projects.map((project) => (
@@ -130,7 +133,7 @@ export default function AnalyticsDashboard() {
           </section>
           <section className="analytics-panel"><h2>Recent task activity</h2>
             {summary.recentActivity?.length ? <ul className="analytics-recent">{summary.recentActivity.map((event) => (
-              <li key={event.id}><span>{event.actorName}</span><span>{event.action === 'TASK_CREATED' ? 'created a task' : 'changed task status'}</span><time dateTime={event.createdAt}>{new Date(event.createdAt).toLocaleString()}</time></li>
+              <li key={event.id}><span>{event.actorName}</span><span>{event.action === 'TASK_CREATED' ? 'created a task' : 'changed task status'}</span><time dateTime={event.createdAt}>{formatDateTime(event.createdAt, preferences)}</time></li>
             ))}</ul> : <p className="analytics-empty">No recent task activity recorded.</p>}
           </section>
         </>

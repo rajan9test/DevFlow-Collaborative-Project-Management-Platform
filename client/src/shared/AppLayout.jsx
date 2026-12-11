@@ -9,6 +9,7 @@ function ProjectNavigation({ projectId, onNavigate }) {
       <NavLink to={`/projects/${projectId}/board`} onClick={onNavigate}>Board</NavLink>
       <NavLink to={`/projects/${projectId}/import`} onClick={onNavigate}>Import</NavLink>
       <NavLink to="/organizations/new" onClick={onNavigate}>Workspaces</NavLink>
+      <NavLink to="/settings/preferences" onClick={onNavigate}>Preferences</NavLink>
     </>
   );
 }

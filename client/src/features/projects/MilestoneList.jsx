@@ -1,6 +1,8 @@
+import { useOptionalPreferences } from '../../context/usePreferences.js';
 import { formatProjectDate, getMilestoneStats } from './projectService.js';
 
 export default function MilestoneList({ milestones, tasks }) {
+  const preferences = useOptionalPreferences();
   if (milestones === null) {
     return <p className="empty-state">Milestone tracking is not available for this project.</p>;
   }
@@ -22,7 +24,7 @@ export default function MilestoneList({ milestones, tasks }) {
                 <div>
                   <h3>{milestone.name}</h3>
                   <p>
-                    {formatProjectDate(milestone.dueDate) || 'No due date'}
+                    {formatProjectDate(milestone.dueDate, preferences) || 'No due date'}
                     <span aria-hidden="true"> · </span>
                     {stats.completed} of {stats.total} tasks
                   </p>

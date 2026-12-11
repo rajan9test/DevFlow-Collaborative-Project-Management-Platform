@@ -13,6 +13,7 @@ import ProjectOverviewPage from './pages/ProjectOverviewPage.jsx';
 import OnboardingPage from './features/onboarding/OnboardingPage.jsx';
 import LoginPage from './pages/LoginPage.jsx';
 import RegisterPage from './pages/RegisterPage.jsx';
+import PreferencesPage from './pages/PreferencesPage.jsx';
 import { OrganizationPage, ProjectPage, InvitePage, InvitationAcceptPage } from './features/onboarding/WorkspacePages.jsx';
 import { clearAccessToken, getStoredToken } from './lib/api.js';
 
@@ -107,6 +108,7 @@ function Home() {
             <Link to="/feedback">Feedback UI</Link>
             <Link to="/onboarding">Get started</Link>
             <Link to="/projects">Projects</Link>
+            <Link to="/settings/preferences">Preferences</Link>
             {signedIn ? (
               <>
                 <Link to="/organizations/new">Workspaces</Link>
@@ -183,6 +185,7 @@ export default function App() {
       <Route path="/api-docs" element={<ErrorBoundary><ApiDocsPage /></ErrorBoundary>} />
       <Route path="/feedback" element={<ErrorBoundary><FeedbackPreview /></ErrorBoundary>} />
       <Route path="/analytics" element={<ErrorBoundary><AnalyticsDashboard /></ErrorBoundary>} />
+      <Route path="/settings/preferences" element={<ErrorBoundary><PreferencesPage /></ErrorBoundary>} />
       <Route path="*" element={<ErrorBoundary><Home /></ErrorBoundary>} />
     </Routes>
     </>

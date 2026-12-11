@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import App from './App.jsx';
+import { PreferencesProvider } from './context/PreferencesContext.jsx';
 
 vi.mock('./components/ThemeToggle.jsx', () => ({ default: () => null }));
 
@@ -14,9 +15,11 @@ function response(payload) {
 
 function renderApp(path) {
   return render(
-    <MemoryRouter initialEntries={[path]} future={routerFuture}>
-      <App />
-    </MemoryRouter>
+    <PreferencesProvider>
+      <MemoryRouter initialEntries={[path]} future={routerFuture}>
+        <App />
+      </MemoryRouter>
+    </PreferencesProvider>
   );
 }
 
@@ -89,6 +92,11 @@ describe('application routes', () => {
     expect(await screen.findByRole('heading', { name: /Explore the DevFlow API/i })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Users' })).toBeInTheDocument();
     expect(screen.getByText('/api/v1/users')).toBeInTheDocument();
+  });
+
+  it('registers the locale and timezone preferences route', () => {
+    renderApp('/settings/preferences');
+    expect(screen.getByRole('heading', { name: 'Locale & Timezone Preferences' })).toBeInTheDocument();
   });
 
   it('keeps the existing homepage fallback for unknown routes', () => {

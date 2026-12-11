@@ -31,6 +31,14 @@ New API routes must be registered under `/api/v1`. Keep existing unversioned rou
 compatibility aliases while clients migrate. Introduce `/api/v2` only for intentionally breaking API
 changes; do not silently change the contract of an existing version.
 
+## Frontend preferences
+
+Users can configure language/locale, date format, first day of the week, and IANA timezone at
+`/settings/preferences`. Preferences are stored locally in the browser under the
+`devflow-preferences` `localStorage` key (they persist across sessions on the same browser/device
+and do not sync across devices). Shared formatting helpers live in `client/src/utils/dateTime.js`
+and `client/src/context/PreferencesContext.jsx`.
+
 ## Code quality
 
 The repository uses a shared ESLint flat configuration and Prettier configuration for the client

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { useOptionalPreferences } from '../../context/usePreferences.js';
 import TaskDetailDrawer from '../tasks/TaskDetailDrawer.jsx';
 import {
   ALLOWED_STATUS_TRANSITIONS,
@@ -12,6 +13,7 @@ import {
 } from './projectService.js';
 
 export default function ProjectBoard({ project, onRefresh }) {
+  const preferences = useOptionalPreferences();
   const [boardTasks, setBoardTasks] = useState(project.tasks);
   const [selectedTaskId, setSelectedTaskId] = useState(null);
   const [showCreateForm, setShowCreateForm] = useState(false);
@@ -258,7 +260,7 @@ export default function ProjectBoard({ project, onRefresh }) {
                           <span>{task.assignee || 'Unassigned'}</span>
                           {task.dueDate && (
                             <time className={overdue ? 'overdue-date' : ''} dateTime={task.dueDate}>
-                              {overdue ? 'Overdue · ' : ''}{formatProjectDate(task.dueDate)}
+                              {overdue ? 'Overdue · ' : ''}{formatProjectDate(task.dueDate, preferences)}
                             </time>
                           )}
                         </div>

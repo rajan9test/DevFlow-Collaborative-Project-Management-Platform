@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { useOptionalPreferences } from '../../context/usePreferences.js';
 import { DEFAULT_ACTIVITY_LIMIT, fetchProjectTaskActivity } from './activityApi.js';
 import {
   formatActivitySummary,
@@ -18,6 +19,8 @@ export default function TaskActivityTimeline({
   title = 'Task Activity'
 }) {
   const headingId = useId();
+  const preferences = useOptionalPreferences();
+  const effectivePreferences = locale ? { ...preferences, locale } : preferences;
   const [events, setEvents] = useState([]);
   const [pagination, setPagination] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -132,7 +135,7 @@ export default function TaskActivityTimeline({
               const actorName = formatActorName(event.actor);
               const initials = getActorInitials(actorName);
               const summary = formatActivitySummary(event);
-              const timestamp = formatActivityTimestamp(event.createdAt, locale);
+              const timestamp = formatActivityTimestamp(event.createdAt, effectivePreferences);
 
               return (
                 <li key={event.id} className="task-activity-item">

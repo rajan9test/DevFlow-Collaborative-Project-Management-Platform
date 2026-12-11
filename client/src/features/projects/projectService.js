@@ -1,4 +1,5 @@
 import { ApiError, apiRequest } from '../../lib/api.js';
+import { formatDateOnly, parseDateOnly } from '../../utils/dateTime.js';
 
 export const TASK_STATUSES = [
   { id: 'todo', label: 'To do' },
@@ -339,8 +340,20 @@ export function getUpcomingTasks(tasks, limit = 3, now = new Date()) {
     .slice(0, limit);
 }
 
-export function formatProjectDate(value) {
+export function formatProjectDate(value, preferences) {
   if (!value) return null;
+  if (preferences) {
+    const formatted = formatDateOnly(value, preferences);
+    if (formatted) return formatted;
+  }
+  const parsed = parseDateOnly(value);
+  if (parsed) {
+    return new Intl.DateTimeFormat('en-US', {
+      month: 'short',
+      day: 'numeric',
+      timeZone: 'UTC',
+    }).format(new Date(Date.UTC(parsed.year, parsed.month - 1, parsed.day)));
+  }
   const [year, month, day] = value.split('-').map(Number);
   return new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' })
     .format(new Date(year, month - 1, day));

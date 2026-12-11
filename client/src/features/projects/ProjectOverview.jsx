@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { useOptionalPreferences } from '../../context/usePreferences.js';
 import TaskDetailDrawer from '../tasks/TaskDetailDrawer.jsx';
 import MilestoneList from './MilestoneList.jsx';
 import ProjectStats from './ProjectStats.jsx';
@@ -7,6 +8,7 @@ import TaskSummary from './TaskSummary.jsx';
 import { formatProjectDate, getTaskStats, getUpcomingTasks, isTaskOverdue } from './projectService.js';
 
 export default function ProjectOverview({ project, onRefresh }) {
+  const preferences = useOptionalPreferences();
   const stats = getTaskStats(project.tasks);
   const openTasks = getUpcomingTasks(project.tasks);
   const [selectedTaskId, setSelectedTaskId] = useState(null);
@@ -92,7 +94,7 @@ export default function ProjectOverview({ project, onRefresh }) {
                     </span>
                     {task.dueDate ? (
                       <time className={`upcoming-date${overdue ? ' overdue-date' : ''}`} dateTime={task.dueDate}>
-                        {overdue ? 'Overdue · ' : ''}{formatProjectDate(task.dueDate)}
+                        {overdue ? 'Overdue · ' : ''}{formatProjectDate(task.dueDate, preferences)}
                       </time>
                     ) : <span className="upcoming-date">No due date</span>}
                   </button>

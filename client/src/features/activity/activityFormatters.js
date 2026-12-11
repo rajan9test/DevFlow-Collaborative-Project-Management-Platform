@@ -1,3 +1,6 @@
+import { formatDateTime } from '../../utils/dateTime.js';
+import { isValidLocale, isValidTimeZone } from '../../utils/preferences.js';
+
 const STATUS_LABELS = {
   TODO: 'To Do',
   IN_PROGRESS: 'In Progress',
@@ -142,7 +145,7 @@ export function formatActivitySummary(event) {
 /**
  * Formats an ISO timestamp for localized UI display and accessible screen-reader labels.
  */
-export function formatActivityTimestamp(timestamp, locale) {
+export function formatActivityTimestamp(timestamp, localeOrPreferences) {
   if (!timestamp) {
     return {
       iso: '',
@@ -160,14 +163,30 @@ export function formatActivityTimestamp(timestamp, locale) {
     };
   }
 
-  const display = new Intl.DateTimeFormat(locale || undefined, {
-    dateStyle: 'medium',
-    timeStyle: 'short'
-  }).format(date);
+  const preferences =
+    localeOrPreferences && typeof localeOrPreferences === 'object'
+      ? localeOrPreferences
+      : { locale: localeOrPreferences };
 
-  const fullLabel = new Intl.DateTimeFormat(locale || undefined, {
+  const safeLocale = isValidLocale(preferences.locale) ? preferences.locale : undefined;
+  const safeTimeZone = isValidTimeZone(preferences.timeZone) ? preferences.timeZone : undefined;
+
+  const display =
+    preferences.locale || preferences.timeZone || preferences.dateFormat
+      ? formatDateTime(date, {
+          locale: safeLocale || 'en-US',
+          dateFormat: preferences.dateFormat || 'locale',
+          timeZone: safeTimeZone || 'UTC',
+        })
+      : new Intl.DateTimeFormat(undefined, {
+          dateStyle: 'medium',
+          timeStyle: 'short',
+        }).format(date);
+
+  const fullLabel = new Intl.DateTimeFormat(safeLocale, {
     dateStyle: 'full',
-    timeStyle: 'short'
+    timeStyle: 'short',
+    ...(safeTimeZone ? { timeZone: safeTimeZone } : {}),
   }).format(date);
 
   return {

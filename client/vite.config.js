@@ -15,5 +15,9 @@ export default defineConfig(({ mode }) => {
         [API_PROXY_CONTEXT]: { target: apiProxyTarget, changeOrigin: true },
       },
     },
+    test: {
+      environment: 'jsdom',
+      setupFiles: './src/test/setup.js',
+    },
   };
 });

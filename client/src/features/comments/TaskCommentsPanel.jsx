@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useOptionalPreferences } from '../../context/usePreferences.js';
+import { formatDateTime } from '../../utils/dateTime.js';
 import {
   createTaskComment, deleteTaskComment, editTaskComment, listTaskComments,
 } from './api.js';
 import './comments.css';
 
 export default function TaskCommentsPanel({ taskId, currentUserId, canModerate = false }) {
+  const preferences = useOptionalPreferences();
   const [items, setItems] = useState([]);
   const [pagination, setPagination] = useState({ page: 1, totalPages: 0, hasNextPage: false, hasPrevPage: false });
   const [page, setPage] = useState(1);
@@ -133,7 +136,7 @@ export default function TaskCommentsPanel({ taskId, currentUserId, canModerate =
               <div className="comment-body">
                 <div className="comment-meta">
                   <strong>{comment.author?.name || 'Former member'}</strong>
-                  <time dateTime={comment.createdAt}>{new Date(comment.createdAt).toLocaleString()}</time>
+                  <time dateTime={comment.createdAt}>{formatDateTime(comment.createdAt, preferences)}</time>
                   {comment.editedAt && !comment.deletedAt ? <span>Edited</span> : null}
                 </div>
                 {comment.deletedAt ? (
