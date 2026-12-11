@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
+import FilterControls from '../savedViews/FilterControls.jsx';
+import { useUrlFilters } from '../savedViews/useUrlFilters.js';
+import { matchesTask } from '../savedViews/filters.js';
 import TaskDetailDrawer from '../tasks/TaskDetailDrawer.jsx';
 import {
   ALLOWED_STATUS_TRANSITIONS,
@@ -12,6 +15,8 @@ import {
 } from './projectService.js';
 
 export default function ProjectBoard({ project, onRefresh }) {
+  const location = useLocation();
+  const { filters, valid, invalid, applyFilters } = useUrlFilters('TASK');
   const [boardTasks, setBoardTasks] = useState(project.tasks);
   const [selectedTaskId, setSelectedTaskId] = useState(null);
   const [showCreateForm, setShowCreateForm] = useState(false);
@@ -30,7 +35,8 @@ export default function ProjectBoard({ project, onRefresh }) {
     setBoardTasks(project.tasks);
   }, [project.tasks]);
 
-  const columns = getBoardColumns(boardTasks);
+  const visibleTasks = valid ? boardTasks.filter(task => matchesTask(task, project.id, filters)) : [];
+  const columns = getBoardColumns(visibleTasks);
   const selectedTask = project.tasks.find((task) => task.id === selectedTaskId) || null;
   const isArchived = project.status?.toLowerCase() === 'archived';
 
@@ -137,6 +143,8 @@ export default function ProjectBoard({ project, onRefresh }) {
         </div>
       </section>
 
+      <FilterControls key={project.id + location.search} scope="TASK" filters={filters} invalid={invalid} onApply={applyFilters} />
+      {valid && boardTasks.length > 0 && visibleTasks.length === 0 && <p role="status">No tasks match the current filters.</p>}
       {isArchived && <p className="board-notice" role="status">This project is archived. Task changes are disabled.</p>}
       {moveError && <p className="form-error board-move-error" role="alert">{moveError}</p>}
 

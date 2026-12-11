@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import FilterControls from '../features/savedViews/FilterControls.jsx';
+import { useUrlFilters } from '../features/savedViews/useUrlFilters.js';
+import { matchesProject } from '../features/savedViews/filters.js';
 import { ApiError, getStoredToken } from '../lib/api.js';
 import { getAllOrganizationProjects, getOrganizations } from '../features/projects/projectListApi.js';
 import './ProjectsPage.css';
@@ -23,9 +26,12 @@ function ProjectCard({ project }) {
 
 export default function ProjectsPage() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const { filters, valid, invalid, applyFilters } = useUrlFilters('PROJECT');
   const [organizations, setOrganizations] = useState([]);
   const [organizationId, setOrganizationId] = useState('');
   const [projects, setProjects] = useState([]);
+  const [loadedOrganization, setLoadedOrganization] = useState('');
   const [loadingOrganizations, setLoadingOrganizations] = useState(true);
   const [loadingProjects, setLoadingProjects] = useState(false);
   const [hasLoadedProjects, setHasLoadedProjects] = useState(false);
@@ -58,14 +64,14 @@ export default function ProjectsPage() {
   }, [navigate, retryCount]);
 
   useEffect(() => {
-    if (!organizationId) { setProjects([]); setHasLoadedProjects(false); return undefined; }
+    if (!organizationId) { setProjects([]); setLoadedOrganization(''); setHasLoadedProjects(false); return undefined; }
     const controller = new AbortController();
     let active = true;
     setLoadingProjects(true);
     setHasLoadedProjects(false);
     setError('');
     getAllOrganizationProjects(organizationId, { signal: controller.signal })
-      .then((items) => { if (active) { setProjects(items); setHasLoadedProjects(true); } })
+      .then((items) => { if (active) { setProjects(items); setLoadedOrganization(organizationId); setHasLoadedProjects(true); } })
       .catch((err) => {
         if (!active || err.name === 'AbortError') return;
         if (err instanceof ApiError && err.status === 401) {
@@ -79,6 +85,9 @@ export default function ProjectsPage() {
       .finally(() => { if (active) setLoadingProjects(false); });
     return () => { active = false; controller.abort(); };
   }, [organizationId, navigate, retryCount]);
+
+  const currentProjects = loadedOrganization === organizationId ? projects : [];
+  const visibleProjects = valid ? currentProjects.filter(project => matchesProject(project, filters)) : [];
 
   return (
     <main className="projects-page">
@@ -97,14 +106,16 @@ export default function ProjectsPage() {
       {!loadingOrganizations && organizations.length === 0 && !error && (
         <section className="projects-empty"><h2>No organization yet</h2><p>Create or join a workspace to manage projects.</p><Link to="/organizations/new">Set up a workspace</Link></section>
       )}
+      {organizationId && <FilterControls key={organizationId + location.search} scope="PROJECT" filters={filters} invalid={invalid} onApply={applyFilters} />}
       {loadingProjects && <p role="status">Loading projects…</p>}
       {error && <section className="projects-empty" role="alert"><h2>Could not load projects</h2><p>{error}</p><button type="button" className="button button-primary" onClick={() => setRetryCount((count) => count + 1)}>Try again</button></section>}
-      {!loadingProjects && hasLoadedProjects && !error && organizationId && projects.length === 0 && (
+      {!loadingProjects && hasLoadedProjects && !error && organizationId && loadedOrganization === organizationId && currentProjects.length === 0 && (
         <section className="projects-empty"><h2>No projects in this organization</h2><p>Create the first project to start organizing work.</p><Link to="/projects/new">Create a project</Link></section>
       )}
-      {!loadingProjects && !error && projects.length > 0 && (
+      {!loadingProjects && !error && currentProjects.length > 0 && valid && visibleProjects.length === 0 && <p role="status">No projects match the current filters.</p>}
+      {!loadingProjects && !error && visibleProjects.length > 0 && (
         <section className="projects-grid" aria-label="Projects">
-          {projects.map((project) => <ProjectCard key={project.id} project={project} />)}
+          {visibleProjects.map((project) => <ProjectCard key={project.id} project={project} />)}
         </section>
       )}
     </main>

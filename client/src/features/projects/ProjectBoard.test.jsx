@@ -44,6 +44,16 @@ describe('ProjectBoard task movement', () => {
     }
   });
 
+  it('applies URL filters to actual board cards without discarding other tasks', () => {
+    const project = sampleProject();
+    project.tasks.push({ ...project.tasks[0], id: 'other', title: 'Review task', status: 'In review', apiStatus: 'IN_REVIEW', priority: 'Urgent' });
+    render(<MemoryRouter initialEntries={['/board?status=IN_REVIEW&priority=URGENT']}><ProjectBoard project={project} /></MemoryRouter>);
+    expect(screen.getByRole('button', { name: 'Open task Review task' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Open task Build the board' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
+    expect(screen.getByRole('button', { name: 'Open task Build the board' })).toBeInTheDocument();
+  });
+
   it('moves a task with the keyboard only along a valid transition', async () => {
     render(<MemoryRouter><ProjectBoard project={sampleProject()} onRefresh={vi.fn()} /></MemoryRouter>);
 

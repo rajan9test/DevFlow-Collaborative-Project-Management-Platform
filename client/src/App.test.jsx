@@ -91,6 +91,16 @@ describe('application routes', () => {
     expect(screen.getByText('/api/v1/users')).toBeInTheDocument();
   });
 
+  it('registers the isolated saved views preview without calling the provisional API', () => {
+    const request = vi.fn();
+    vi.stubGlobal('fetch', request);
+    renderApp('/organizations/demo/saved-views/tasks?status=IN_REVIEW');
+    expect(screen.getByRole('heading', { name: 'Saved views preview' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Status')).toHaveValue('IN_REVIEW');
+    expect(screen.getByRole('button', { name: 'Save current filters' })).toBeDisabled();
+    expect(request).not.toHaveBeenCalled();
+  });
+
   it('keeps the existing homepage fallback for unknown routes', () => {
     renderApp('/unmatched-route');
     expect(screen.getByRole('heading', { name: /Good work happens/i })).toBeInTheDocument();

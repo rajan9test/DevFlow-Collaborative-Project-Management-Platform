@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import SavedViewsPage from './pages/SavedViewsPage.jsx';
 import { Link, Route, Routes } from 'react-router-dom';
 import TaskActivityPage from './features/activity/TaskActivityPage.jsx';
 import TaskImportPage from './features/task-import/TaskImportPage.jsx';
@@ -183,6 +184,7 @@ export default function App() {
       <Route path="/api-docs" element={<ErrorBoundary><ApiDocsPage /></ErrorBoundary>} />
       <Route path="/feedback" element={<ErrorBoundary><FeedbackPreview /></ErrorBoundary>} />
       <Route path="/analytics" element={<ErrorBoundary><AnalyticsDashboard /></ErrorBoundary>} />
+      <Route path="/organizations/:organizationId/saved-views/:scope" element={<ErrorBoundary><SavedViewsPage /></ErrorBoundary>} />
       <Route path="*" element={<ErrorBoundary><Home /></ErrorBoundary>} />
     </Routes>
     </>

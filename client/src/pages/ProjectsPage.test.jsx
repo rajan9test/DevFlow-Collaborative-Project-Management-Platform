@@ -11,9 +11,9 @@ vi.mock('../features/projects/projectListApi.js', () => ({
 
 afterEach(() => { cleanup(); vi.clearAllMocks(); });
 
-function renderPage() {
+function renderPage(path = '/projects') {
   globalThis.localStorage.setItem('devflow_token', 'test-token');
-  return render(<MemoryRouter><ProjectsPage /></MemoryRouter>);
+  return render(<MemoryRouter initialEntries={[path]}><ProjectsPage /></MemoryRouter>);
 }
 
 describe('ProjectsPage', () => {
@@ -23,6 +23,19 @@ describe('ProjectsPage', () => {
     renderPage();
     expect(await screen.findByRole('link', { name: 'Launch' })).toHaveAttribute('href', '/projects/project-1');
     expect(screen.getByText('Release plan')).toBeInTheDocument();
+  });
+
+  it('restores URL filters against the complete loaded project collection', async () => {
+    getOrganizations.mockResolvedValue([{ id: 'org-1', name: 'Workspace' }]);
+    getAllOrganizationProjects.mockResolvedValue([
+      { id: 'p1', name: 'Launch', status: 'ACTIVE' },
+      { id: 'p2', name: 'Old launch', status: 'ARCHIVED' },
+      { id: 'p3', name: 'Other', status: 'ACTIVE' },
+    ]);
+    renderPage('/projects?status=ACTIVE&search=launch');
+    expect(await screen.findByRole('link', { name: 'Launch' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Old launch' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Other' })).toBeNull();
   });
 
   it('shows a useful empty state when the organization has no projects', async () => {
