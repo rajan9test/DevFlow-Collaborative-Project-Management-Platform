@@ -62,7 +62,18 @@ test('notification creation, read status, and recipient cascade deletion', async
     }
   }
 });
-
+test('notification creation fails for a nonexistent recipient', async () => {
+  await assert.rejects(
+    prisma.notification.create({
+      data: {
+        recipientId: randomUUID(),
+        type: 'TASK_ASSIGNED',
+        payload: { message: 'This should fail' }
+      }
+    }),
+    (error) => error.code === 'P2003'
+  );
+});
 test.after(async () => {
   await prisma.$disconnect();
 });
