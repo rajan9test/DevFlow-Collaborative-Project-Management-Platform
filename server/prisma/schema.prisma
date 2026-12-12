@@ -17,6 +17,7 @@ model User {
   memberships  Membership[]
   tasksCreated Task[]   @relation("TaskCreator")
   tasksAssigned Task[]  @relation("TaskAssignee")
+  activityEvents ActivityEvent[]
 }
 
 model Organization {
@@ -26,6 +27,7 @@ model Organization {
   createdAt   DateTime     @default(now())
   memberships Membership[]
   projects    Project[]
+  activityEvents ActivityEvent[]
 }
 
 model Membership {
@@ -65,4 +67,22 @@ model Task {
   project     Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
   creator     User      @relation("TaskCreator", fields: [creatorId], references: [id])
   assignee    User?     @relation("TaskAssignee", fields: [assigneeId], references: [id])
+}
+
+model ActivityEvent {
+  id             String       @id @default(uuid())
+  organizationId String
+  actorId        String?
+  action         String
+  entityType     String
+  entityId       String
+  metadata       Json?
+  createdAt      DateTime     @default(now())
+
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  actor          User?        @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, createdAt])
+  @@index([actorId])
+  @@index([entityType, entityId])
 }
